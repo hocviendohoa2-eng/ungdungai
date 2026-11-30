@@ -1,10 +1,10 @@
 :root {
-  --bg-dark: #070b14;
-  --bg-card: rgba(17, 25, 45, 0.85);
-  --bg-card-hover: rgba(24, 36, 66, 0.95);
-  --bg-glass: rgba(11, 18, 34, 0.88);
-  --border-color: rgba(148, 163, 184, 0.16);
-  --border-glow: rgba(56, 189, 248, 0.45);
+  --bg-dark: #181a24;
+  --bg-card: rgba(28, 31, 46, 0.88);
+  --bg-card-hover: rgba(36, 40, 58, 0.96);
+  --bg-glass: rgba(20, 22, 32, 0.88);
+  --border-color: rgba(148, 163, 184, 0.18);
+  --border-glow: rgba(250, 204, 21, 0.42);
   --text-main: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
@@ -22,10 +22,10 @@
   --radius-lg: 14px;
   --radius-md: 10px;
   --transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  --bg-footer: rgba(11, 18, 34, 0.95);
+  --bg-footer: rgba(16, 18, 26, 0.96);
   --footer-text: #94a3b8;
   --footer-strong: #f8fafc;
-  --seo-tag-bg: rgba(15, 23, 42, 0.65);
+  --seo-tag-bg: rgba(28, 31, 46, 0.72);
   --seo-tag-color: #cbd5e1;
   --seo-tag-border: rgba(148, 163, 184, 0.22);
 }
@@ -813,23 +813,43 @@ img, picture, video, canvas, svg {
   }
 }
 
-.question-mark-3d-glyph {
-  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-  font-size: 5.6rem;
-  font-weight: 900;
-  line-height: 1;
-  user-select: none;
-  background: linear-gradient(135deg, #ffffff 0%, #c7d2fe 30%, #818cf8 60%, #ec4899 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 10px 20px rgba(99, 102, 241, 0.6));
-  text-shadow: 
-    0 1px 0 #818cf8,
-    0 2px 0 #6366f1,
-    0 3px 0 #4f46e5,
-    0 4px 0 #4338ca,
-    0 5px 0 #3730a3,
-    0 7px 15px rgba(0, 0, 0, 0.6);
+.q3d-extrude-stack {
+  position: relative;
+  width: 96px;
+  height: 120px;
+  transform-style: preserve-3d;
+}
+
+.q3d-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.q3d-layer.q3d-front {
+  filter: drop-shadow(0 0 14px rgba(103, 232, 249, 0.55)) drop-shadow(0 8px 18px rgba(99, 102, 241, 0.65));
+}
+
+.question-sparkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a5f3fc;
+  box-shadow: 0 0 10px #67e8f9, 0 0 18px #818cf8;
+  animation: twinkleSparkle 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.q-sp-1 { top: 24%; left: 26%; animation-delay: 0s; }
+.q-sp-2 { top: 32%; right: 24%; animation-delay: -0.9s; background: #f472b6; box-shadow: 0 0 10px #f472b6; }
+.q-sp-3 { bottom: 26%; left: 32%; animation-delay: -1.8s; width: 4px; height: 4px; }
+
+@keyframes twinkleSparkle {
+  0%, 100% { transform: scale(0.6); opacity: 0.35; }
+  50% { transform: scale(1.35); opacity: 1; }
 }
 
 .category-body {
@@ -969,33 +989,32 @@ img, picture, video, canvas, svg {
   overflow: hidden;
 }
 
-/* AI Interactive Face Card */
+/* AI Interactive Lamp (Seamless on web background, no surrounding box) */
 .ai-face-card {
   position: relative;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  background: transparent;
+  border: none;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   height: 100%;
   border-radius: var(--radius-xl);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .ai-face-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(99, 102, 241, 0.5);
-  box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.25);
+  transform: none;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .ai-face-thumb {
   position: relative;
   flex: 1 1 auto;
   min-height: 330px;
-  overflow: hidden;
-  background: linear-gradient(135deg, #ffd3e2 0%, #f3e0f7 42%, #e2e4ff 78%, #d8dcff 100%);
-  border-bottom: 1px solid var(--border-color);
+  overflow: visible;
+  background: transparent;
+  border-bottom: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1406,7 +1425,7 @@ img, picture, video, canvas, svg {
 .mochi-syllabus-header-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 12px;
@@ -1481,10 +1500,11 @@ img, picture, video, canvas, svg {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   width: 100%;
-  max-width: 620px;
-  margin: 10px auto 16px;
+  max-width: 780px;
+  margin: 14px auto 20px;
+  padding: 12px 0;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -1497,7 +1517,7 @@ img, picture, video, canvas, svg {
   flex-direction: column;
   gap: 12px;
   flex: 1;
-  max-width: 155px;
+  max-width: 165px;
   z-index: 2;
 }
 
@@ -1520,16 +1540,18 @@ img, picture, video, canvas, svg {
   border: none;
   box-shadow: none;
   padding: 4px;
+  overflow: visible;
 }
 
 .mochi-canvas {
-  width: 230px;
-  height: 220px;
+  width: 380px;
+  height: 330px;
+  max-width: 100%;
   display: block;
   background: transparent;
   cursor: grab;
   touch-action: none;
-  border-radius: 50%;
+  border-radius: 0;
 }
 
 .mochi-canvas.is-dragging {
@@ -2081,44 +2103,59 @@ img, picture, video, canvas, svg {
     font-size: 0.76rem;
   }
 
-  /* Mochi Stage on Mobile - Bé Mochi to rõ hơn ở trung tâm */
+  /* Lamp & Syllabus Stage on Mobile - Vùng hình dày hơn, đèn và các buổi học to rõ */
   .mochi-interactive-stage {
-    gap: 4px;
-    margin: 6px auto 14px;
+    flex-wrap: wrap;
+    gap: 12px 10px;
+    margin: 10px auto 20px;
+    padding: 14px 4px 10px;
     justify-content: center;
-    align-items: center;
-  }
-
-  .mochi-bubbles-col {
-    gap: 8px;
-    max-width: 86px;
-    flex: 1;
+    align-items: flex-start;
   }
 
   .mochi-character-box {
-    padding: 0;
+    order: 1;
+    width: 100%;
+    padding: 4px 0 8px;
   }
 
   .mochi-canvas {
-    width: 210px;
-    height: 200px;
-    max-width: 56vw;
+    width: 340px;
+    height: 300px;
+    max-width: 94vw;
+  }
+
+  .mochi-bubbles-col {
+    gap: 10px;
+    max-width: 48%;
+    flex: 1 1 46%;
+  }
+
+  .mochi-bubbles-left {
+    order: 2;
+    align-items: stretch;
+  }
+
+  .mochi-bubbles-right {
+    order: 3;
+    align-items: stretch;
   }
 
   .mochi-speech-bubble {
-    padding: 6px 8px;
-    font-size: 0.74rem;
+    width: 100%;
+    padding: 11px 12px;
+    font-size: 0.92rem;
     font-weight: 800;
-    gap: 3px;
-    border-radius: 16px;
+    gap: 6px;
+    border-radius: 18px;
   }
 
   .bubble-icon {
-    font-size: 0.72rem;
+    font-size: 0.95rem;
   }
 
   .bubble-text {
-    font-size: 0.74rem;
+    font-size: 0.92rem;
   }
 
   /* Centered Modal on mobile screen (bản nội dung hiện lên ở giữa màn hình) */

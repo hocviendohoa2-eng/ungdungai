@@ -737,6 +737,18 @@
             <input type="text" id="cfgAddress" class="form-input" />
           </div>
         </div>
+
+        <div class="card-box">
+          <div class="card-box-title">💻 Quản Lý Nút "Lớp Học Online" (Trang Chủ)</div>
+          <p class="form-help" style="margin-bottom: 14px;">
+            Nút <strong>💻 Lớp Học Online →</strong> ở trang chủ sẽ mở đường dẫn bạn gắn tại đây (Google Meet, Zoom, Classroom, Zalo...).
+          </p>
+          <div class="form-group" id="cfgJoinClassExternalGroup" style="margin-top: 8px;">
+            <label class="form-label">Đường dẫn (Link) cho nút "Lớp Học Online →":</label>
+            <input type="url" id="cfgJoinClassExternalUrl" class="form-input" placeholder="https://meet.google.com/... hoặc https://zalo.me/0916172524" />
+            <div class="form-help">Link sẽ được mở trong tab mới khi học viên bấm nút <strong>Lớp Học Online →</strong> ở trang chủ. Nếu để trống sẽ mở mặc định Zalo.</div>
+          </div>
+        </div>
       </section>
 
       <!-- TAB: QUẢN LÝ TỪ KHÓA SEO GOOGLE -->
@@ -767,12 +779,13 @@
           <div style="display:flex; gap: 8px; max-width: 500px;">
             <input type="text" id="newKeywordInput" class="form-input" placeholder="Nhập từ khóa mới..." />
             <select id="newKeywordCat" class="form-select" style="width: 150px;">
-              <option value="web">Khóa Web</option>
+              <option value="home">Trang chủ</option>
               <option value="ai">Khóa AI</option>
+              <option value="web">Khóa Web</option>
               <option value="photoshop">Photoshop</option>
               <option value="illustrator">Illustrator</option>
               <option value="edit-video">Edit Video</option>
-              <option value="home">Trang chủ</option>
+              <option value="theo-yeu-cau">Theo Yêu Cầu</option>
             </select>
             <button type="button" class="btn btn-outline" onclick="addFooterKeyword()">+ Thêm</button>
           </div>
@@ -1141,14 +1154,17 @@
         zalo: "0916172524",
         email: "hocviendohoa2@gmail.com",
         address: "Tân An, Long An",
-        metaKeywords: "khóa học tạo web với ai, khóa học ứng dụng ai, khóa học trí tuệ nhân tạo theo yêu cầu, khóa học edit video theo yêu cầu, khóa học illustrator theo yêu cầu, khóa học photoshop theo yêu cầu",
+        joinClassMode: "game",
+        joinClassExternalUrl: "",
+        metaKeywords: "khóa học ứng dụng ai, khóa học trí tuệ nhân tạo theo yêu cầu, khóa học tạo web với ai, khóa học photoshop theo yêu cầu, khóa học illustrator theo yêu cầu, khóa học edit video theo yêu cầu, khóa học theo yêu cầu",
         seoKeywords: [
-          { text: "Khóa học ứng dụng ai", cat: "home" },
-          { text: "Khóa học tạo web với ai", cat: "web" },
+          { text: "Khóa học ứng dụng AI", cat: "home" },
           { text: "Khóa học trí tuệ nhân tạo theo yêu cầu", cat: "ai" },
-          { text: "Khóa học edit video theo yêu cầu", cat: "edit-video" },
-          { text: "Khóa học illustrator theo yêu cầu", cat: "illustrator" },
-          { text: "Khóa học photoshop theo yêu cầu", cat: "photoshop" }
+          { text: "Khóa học tạo web với AI", cat: "web" },
+          { text: "Khóa học Photoshop theo yêu cầu", cat: "photoshop" },
+          { text: "Khóa học Illustrator theo yêu cầu", cat: "illustrator" },
+          { text: "Khóa học Edit Video theo yêu cầu", cat: "edit-video" },
+          { text: "Khóa học theo yêu cầu", cat: "theo-yeu-cau" }
         ]
       });
 
@@ -1158,12 +1174,15 @@
       document.getElementById("cfgEmail").value = currentSettings.email || "";
       document.getElementById("cfgAddress").value = currentSettings.address || "";
 
+      const joinUrlInput = document.getElementById("cfgJoinClassExternalUrl");
+      if (joinUrlInput) joinUrlInput.value = currentSettings.joinClassExternalUrl || "";
+
       // 2. SEO Config
       const savedSEO = localStorage.getItem("CUSTOM_SEO_CONFIG");
       currentSEO = savedSEO ? JSON.parse(savedSEO) : (typeof SEO_CONFIG !== "undefined" ? JSON.parse(JSON.stringify(SEO_CONFIG)) : {});
       document.getElementById("seoHomeTitle").value = (currentSEO.home && currentSEO.home.title) || "";
       document.getElementById("seoHomeDesc").value = (currentSEO.home && currentSEO.home.desc) || "";
-      document.getElementById("seoHomeKeywords").value = currentSettings.metaKeywords || "khóa học tạo web với ai, khóa học ứng dụng ai, khóa học trí tuệ nhân tạo theo yêu cầu, khóa học edit video theo yêu cầu, khóa học illustrator theo yêu cầu, khóa học photoshop theo yêu cầu";
+      document.getElementById("seoHomeKeywords").value = currentSettings.metaKeywords || "khóa học ứng dụng ai, khóa học trí tuệ nhân tạo theo yêu cầu, khóa học tạo web với ai, khóa học photoshop theo yêu cầu, khóa học illustrator theo yêu cầu, khóa học edit video theo yêu cầu, khóa học theo yêu cầu";
 
       renderFooterKeywords();
 
@@ -1920,6 +1939,11 @@
       }
     }
 
+    function toggleJoinClassExternalInput() {
+      const group = document.getElementById("cfgJoinClassExternalGroup");
+      if (group) group.style.display = "block";
+    }
+
     // Lưu toàn bộ thay đổi
     function saveAllChanges() {
       // 1. Settings
@@ -1933,6 +1957,10 @@
       if (cfgEmail) currentSettings.email = cfgEmail.value.trim();
       const cfgAddress = document.getElementById("cfgAddress");
       if (cfgAddress) currentSettings.address = cfgAddress.value.trim();
+      const joinUrlInput = document.getElementById("cfgJoinClassExternalUrl");
+      const externalUrl = joinUrlInput ? joinUrlInput.value.trim() : "";
+      currentSettings.joinClassMode = externalUrl ? "external" : "game";
+      currentSettings.joinClassExternalUrl = externalUrl;
       const seoHomeKeywords = document.getElementById("seoHomeKeywords");
       if (seoHomeKeywords) currentSettings.metaKeywords = seoHomeKeywords.value.trim();
 

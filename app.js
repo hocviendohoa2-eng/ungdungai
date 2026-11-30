@@ -406,8 +406,8 @@ function formatVND(amount) {
 // Cấu hình SEO động cho từng trang theo bộ từ khóa mục tiêu
 const SEO_CONFIG = {
   home: {
-    title: "Khóa Học Ứng Dụng AI | Khóa Học Tạo Web Với AI, Trí Tuệ Nhân Tạo, Photoshop, Illustrator, Edit Video Theo Yêu Cầu",
-    desc: "Chuyên đào tạo Khóa học ứng dụng AI, Khóa học tạo web với AI, Khóa học trí tuệ nhân tạo theo yêu cầu, Khóa học Photoshop theo yêu cầu, Khóa học Illustrator theo yêu cầu, Khóa học Edit Video theo yêu cầu. Học 1 kèm 1 hoặc nhóm."
+    title: "Khóa Học Ứng Dụng AI | Trí Tuệ Nhân Tạo, Tạo Web AI, Photoshop, Illustrator, Edit Video Theo Yêu Cầu",
+    desc: "Đào tạo 1 kèm 1 & dạy nhóm: Khóa học ứng dụng AI, Khóa học trí tuệ nhân tạo theo yêu cầu, Khóa học tạo web với AI, Khóa học Photoshop theo yêu cầu, Khóa học Illustrator theo yêu cầu, Khóa học Edit Video theo yêu cầu."
   },
   "theo-yeu-cau": {
     title: "Khóa Học Theo Yêu Cầu 1 Kèm 1 | Thiết Kế Đồ Họa & AI Theo Nhu Cầu Riêng",
@@ -600,63 +600,96 @@ window.setMochiEmotion = function (emotion) {
 let aiFaceInstance = null;
 
 // Render Nhân vật AI Mochi 3D tương tác (Hero section bên phải)
+function getJoinClassLinkConfig() {
+  let settings = DEFAULT_SITE_SETTINGS;
+  try {
+    const saved = localStorage.getItem("CUSTOM_SITE_SETTINGS");
+    if (saved) {
+      settings = { ...DEFAULT_SITE_SETTINGS, ...JSON.parse(saved) };
+    }
+  } catch (e) {}
+
+  if (settings.joinClassExternalUrl && settings.joinClassExternalUrl.trim()) {
+    const rawUrl = settings.joinClassExternalUrl.trim();
+    const href = /^https?:\/\//i.test(rawUrl) || rawUrl.startsWith("/") || rawUrl.startsWith("#")
+      ? rawUrl
+      : `https://${rawUrl}`;
+    return { href, isExternal: true };
+  }
+  return { href: "https://zalo.me/0916172524", isExternal: true };
+}
+
+window.toggleLampCord = function () {
+  if (aiFaceInstance) {
+    aiFaceInstance.triggerCordPull();
+  }
+};
+
+function render3dQuestionMarkHtml(extraStyle = "") {
+  const depthOffsets = [-8, -6, -4, -2, 0, 2, 4, 6, 8];
+  const layersHtml = depthOffsets
+    .map((z, idx) => {
+      const isFront = idx === depthOffsets.length - 1;
+      const isBack = idx === 0;
+      const fill = isFront
+        ? "url(#q3dFrontGrad)"
+        : isBack
+          ? "#1e1b4b"
+          : idx < 4
+            ? "#312e81"
+            : "#4f46e5";
+      const stroke = isFront ? "rgba(255,255,255,0.75)" : "rgba(129,140,248,0.28)";
+      return `
+        <svg class="q3d-layer ${isFront ? "q3d-front" : ""}" viewBox="0 0 120 150" aria-hidden="true"
+             style="transform: translateZ(${z}px);">
+          ${isFront ? `
+          <defs>
+            <linearGradient id="q3dFrontGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="30%" stop-color="#67e8f9" />
+              <stop offset="68%" stop-color="#818cf8" />
+              <stop offset="100%" stop-color="#f472b6" />
+            </linearGradient>
+          </defs>` : ""}
+          <path d="M36 52 C36 27 52 16 66 16 C83 16 95 27 95 43 C95 57 85 65 74 73 C66 79 65 84 65 94 L50 94 C50 79 54 71 65 63 C74 56 79 51 79 43 C79 34 73 29 65 29 C56 29 51 35 51 45 L36 52 Z"
+                fill="${fill}" stroke="${stroke}" stroke-width="${isFront ? 2 : 1}" stroke-linejoin="round" />
+          <circle cx="57.5" cy="119" r="11" fill="${fill}" stroke="${stroke}" stroke-width="${isFront ? 2 : 1}" />
+        </svg>
+      `;
+    })
+    .join("");
+
+  return `
+    <div class="thumb-3d-question-box" ${extraStyle ? `style="${extraStyle}"` : ""} title="Khóa học thiết kế giáo án theo yêu cầu riêng">
+      <div class="question-ambient-glow"></div>
+      <div class="question-halo-ring"></div>
+      <div class="question-sparkle q-sp-1"></div>
+      <div class="question-sparkle q-sp-2"></div>
+      <div class="question-sparkle q-sp-3"></div>
+      <div class="question-mark-3d-wrap">
+        <div class="q3d-extrude-stack">
+          ${layersHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderInteractiveFaceCard() {
+  const joinLink = getJoinClassLinkConfig();
   return `
     <article class="category-card ai-face-card" id="aiInteractiveFaceCard">
       <div class="category-thumb ai-face-thumb" id="aiFaceThumbArea">
         <canvas id="aiFaceCanvas" class="ai-face-canvas"></canvas>
-
-        <!-- Icon Cho Ăn Bánh Trắng ở bên trái (Ăn to dần lên, quá 5 lần sẽ phát nổ và về ban đầu) -->
-        <div class="mochi-feed-dock" id="mochiFeedDock">
-          <button type="button" class="feed-snack-btn snack-white" onclick="feedAIFace('white', this)" title="Cho Bé Mochi ăn bánh trắng (Ăn to lên!)" aria-label="Cho Mochi ăn bánh trắng">
-            <span class="snack-ball"></span>
-          </button>
-        </div>
-
-        <!-- 2 Cột Icon Cảm Xúc ở góc phải:
-             Cột 1: 😄 Vui vẻ, 😍 Thả tim, 🤓 Kính cận, 😧 Hoang mang
-             Cột 2: 🤥 Nói dối mũi dài, 😪 Buồn ngủ, 😒 Chán chường, 🙄 Đảo mắt -->
-        <div class="mochi-emotion-dock" id="mochiEmotionDock">
-          <div class="emotion-col">
-            <button type="button" class="emotion-btn" id="btnEmoHappy" onclick="setMochiEmotion('happy')" title="Cảm xúc Vui vẻ" aria-label="Vui vẻ">
-              😄
-            </button>
-            <button type="button" class="emotion-btn" id="btnEmoLove" onclick="setMochiEmotion('love')" title="Cảm xúc Thả tim" aria-label="Thả tim">
-              😍
-            </button>
-            <button type="button" class="emotion-btn" id="btnEmoNerd" onclick="setMochiEmotion('nerd')" title="Kính cận mọt sách" aria-label="Kính cận">
-              🤓
-            </button>
-            <button type="button" class="emotion-btn" id="btnEmoShocked" onclick="setMochiEmotion('shocked')" title="Cảm xúc Hoang mang" aria-label="Hoang mang">
-              😧
-            </button>
-          </div>
-          <div class="emotion-col">
-            <button type="button" class="emotion-btn" id="btnEmoLie" onclick="setMochiEmotion('lie')" title="Mũi dài Pinocchio" aria-label="Nói dối">
-              🤥
-            </button>
-            <button type="button" class="emotion-btn" id="btnEmoSleepy" onclick="setMochiEmotion('sleepy')" title="Cảm xúc Buồn ngủ" aria-label="Buồn ngủ">
-              😪
-            </button>
-            <button type="button" class="emotion-btn" id="btnEmoUnamused" onclick="setMochiEmotion('unamused')" title="Cảm xúc Chán nản" aria-label="Chán nản">
-              😒
-            </button>
-            <button type="button" class="emotion-btn" id="btnEmoRolling" onclick="setMochiEmotion('rolling')" title="Cảm xúc Đảo mắt" aria-label="Đảo mắt">
-              🙄
-            </button>
-          </div>
-        </div>
       </div>
       <div class="category-body ai-face-body">
-        <div class="category-footer" style="padding-top: 0; border-top: none;">
-          <div style="flex: 1; min-width: 0; padding-right: 8px;">
-            <span class="price-label" style="display:block; font-size:0.84rem; font-weight:800; color:var(--text-main); text-transform:none; letter-spacing:normal; line-height:1.35; margin-bottom:2px;">
-              Tham gia lớp học để tải <br/> các khóa học miễn phí các bạn nhé.
-            </span>
-            <span class="price-value" id="aiFaceStatusText" style="font-size: 0.85rem; color: var(--primary); font-weight:600; display:block; min-height:1.2em;"></span>
-          </div>
-          <a href="game.html" class="btn btn-primary" style="padding:8px 16px; font-size:0.84rem; text-decoration:none; flex-shrink:0;">
-            Tham Gia Lớp Học →
+        <span class="price-value" id="aiFaceStatusText" style="display:none;"></span>
+        <div class="category-footer" style="padding-top: 0; border-top: none; display:flex; gap:10px; align-items:center; width:100%;">
+          <button type="button" id="pullCordBtn" onclick="toggleLampCord()" class="btn btn-outline" style="padding:9px 14px; font-size:0.84rem; flex:1; text-align:center; justify-content:center; white-space:nowrap; cursor:pointer;">
+            💡 Giật Dây
+          </button>
+          <a href="${joinLink.href}" ${joinLink.isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''} id="joinClassBtn" class="btn btn-primary" style="padding:9px 14px; font-size:0.84rem; text-decoration:none; flex:1; text-align:center; justify-content:center; white-space:nowrap;">
+            💻 Lớp Học Online →
           </a>
         </div>
       </div>
@@ -690,15 +723,7 @@ function renderCategoryCards() {
         .join("");
 
       const thumbContent = isCustomCat
-        ? `
-          <div class="thumb-3d-question-box" title="Khóa học thiết kế giáo án theo yêu cầu riêng">
-            <div class="question-ambient-glow"></div>
-            <div class="question-halo-ring"></div>
-            <div class="question-mark-3d-wrap">
-              <span class="question-mark-3d-glyph">?</span>
-            </div>
-          </div>
-        `
+        ? render3dQuestionMarkHtml()
         : `
           <img src="${cat.thumbnail}" alt="${cat.title}" loading="lazy" />
           ${cat.badge ? `<span class="category-tag">${cat.icon} ${cat.badge}</span>` : ""}
@@ -766,39 +791,65 @@ window.scrollToCourses = function () {
   });
 };
 
-// Lớp điều khiển Nhân Vật AI Mochi 3D Squishy Tương Tác Đáng Yêu
-class AIFaceTracker {
-  constructor(canvas) {
+// Lớp điều khiển Bóng Đèn Bàn Tương Tác (Nhìn theo con trỏ + Dây giật sáng/tối + Khớp di chuyển được)
+class InteractiveLampTracker {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.statusEl = document.getElementById("aiFaceStatusText");
+    this.transparentBg = options.transparentBg !== undefined ? Boolean(options.transparentBg) : true;
+    this.shiftLeftForDock = Boolean(options.shiftLeftForDock);
+    this.statusEl = document.getElementById(options.statusId || "aiFaceStatusText");
     this.hintEl = document.getElementById("aiFaceDragHint");
 
-    this.width = 320;
-    this.height = 310;
+    this.width = options.defaultWidth || 320;
+    this.height = options.defaultHeight || 310;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    // Vật lý lò xo Jelly/Elastic (Spring-Damper Physics)
-    this.dispX = 0;
-    this.dispY = 0;
-    this.velX = 0;
-    this.velY = 0;
+    // Trạng thái Bật / Tắt đèn đồng bộ với nền web (đèn mở -> nền tối, đèn tắt -> nền sáng)
+    const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
+    this.isLightOn = currentTheme !== "light";
+    this.lightIntensity = this.isLightOn ? 1.0 : 0.0;
 
-    // Kéo chuột / Chạm ngón tay
-    this.isDragging = false;
+    // Vật lý dây giật sáng tối
+    this.cordPullY = 0;
+    this.cordVelY = 0;
+    this.cordAngle = 0;
+    this.cordVelAngle = 0;
+    this.isPullingCord = false;
+    this.isHoveringCord = false;
+    this.cordHitBox = null;
+
+    // Khớp đèn có thể di chuyển (base, elbow, head)
+    this.baseOffsetX = 0;
+    this.elbowOffsetX = 0;
+    this.elbowOffsetY = 0;
+    this.headOffsetX = 0;
+    this.headOffsetY = 0;
+    this.activeJoint = null; // "base" | "elbow" | "head" | null
+    this.hoveredJoint = null;
+    this.jointDragOrigin = { x: 0, y: 0, startOffX: 0, startOffY: 0 };
+    this.jointHitBoxes = [];
+
+    // Vật lý nhún nhẹ đầu đèn khi bấm / giật dây
+    this.headBounce = 0;
+    this.headBounceVel = 0;
+    this.dragTiltX = 0;
+    this.dragTiltY = 0;
+    this.isDraggingLamp = false;
     this.dragStartX = 0;
     this.dragStartY = 0;
     this.currentDragX = 0;
     this.currentDragY = 0;
+    this.dragMoved = false;
 
-    // Nhìn theo chuột máy tính
+    // Nhìn theo con trỏ chuột
     this.targetGazeX = 0;
     this.targetGazeY = 0;
     this.gazeX = 0;
     this.gazeY = 0;
     this.lastMouseMoveTime = Date.now();
 
-    // Tự động nhìn ngó tự nhiên trên điện thoại / khi chuột đứng yên
+    // Tự động nhìn ngó tự nhiên khi chuột đứng yên
     this.idleTargetX = 0;
     this.idleTargetY = 0;
     this.nextIdleShift = 0;
@@ -806,44 +857,18 @@ class AIFaceTracker {
     // Chớp mắt tự nhiên
     this.blinkProgress = 0;
     this.isBlinking = false;
-    this.nextBlinkTime = Date.now() + 2500;
+    this.nextBlinkTime = Date.now() + 2600;
     this.blinkStartTime = 0;
 
-    // Đỏ 2 má khi kéo (kéo sẽ đỏ trong 5 giây rồi hết)
-    this.blushUntil = 0;
-
-    // Trạng thái khóc (khóc khi kéo và 5 giây sau khi kéo)
-    this.cryUntil = 0;
-    this.wasCrying = false;
-
-    // Phụ kiện thời trang hoặc Cảm xúc nhân vật: "normal", "happy", "love", "cool", "playful"
+    // Cảm xúc nhân vật bóng đèn
     this.currentEmotion = "normal";
-    this.glasses = "none";
-    this.hat = "none";
-
-    // Trạng thái cho ăn bánh Mochi trắng & phóng to (to lên mỗi lần ăn, quá 5 lần thì nổ)
-    this.feedCount = 0;
-    this.growthScale = 1.0;
-    this.targetGrowthScale = 1.0;
-    this.isExploding = false;
-    this.explosionTime = 0;
-    this.explosionParticles = [];
-
-    // Màu sắc Mochi đổi dần dần theo bánh vừa ăn (Smooth Color Morphing)
-    this.currentPalette = JSON.parse(JSON.stringify(MOCHI_PALETTES.white));
-    this.targetPalette = MOCHI_PALETTES.white;
-    this.currentFlavor = "white";
-
-    // Trạng thái ăn bánh và nhai nhồm nhoàm
-    this.isEating = false;
-    this.eatingStart = 0;
-    this.chewProgress = 0;
-    this.crumbs = [];
+    this.blushUntil = 0;
 
     this.statusTimer = null;
     this.rafId = null;
 
     this.onWindowMouseMove = this.onWindowMouseMove.bind(this);
+    this.onCanvasMouseMove = this.onCanvasMouseMove.bind(this);
     this.onMouseDown = this.onMouseDown.bind(this);
     this.onWindowMouseMoveDrag = this.onWindowMouseMoveDrag.bind(this);
     this.onWindowMouseUp = this.onWindowMouseUp.bind(this);
@@ -866,6 +891,7 @@ class AIFaceTracker {
     window.addEventListener("mousemove", this.onWindowMouseMove, { passive: true });
     window.addEventListener("resize", this.onResize, { passive: true });
 
+    this.canvas.addEventListener("mousemove", this.onCanvasMouseMove, { passive: true });
     this.canvas.addEventListener("mousedown", this.onMouseDown);
     window.addEventListener("mousemove", this.onWindowMouseMoveDrag);
     window.addEventListener("mouseup", this.onWindowMouseUp);
@@ -880,6 +906,7 @@ class AIFaceTracker {
     window.removeEventListener("mousemove", this.onWindowMouseMove);
     window.removeEventListener("resize", this.onResize);
 
+    this.canvas.removeEventListener("mousemove", this.onCanvasMouseMove);
     this.canvas.removeEventListener("mousedown", this.onMouseDown);
     window.removeEventListener("mousemove", this.onWindowMouseMoveDrag);
     window.removeEventListener("mouseup", this.onWindowMouseUp);
@@ -916,82 +943,216 @@ class AIFaceTracker {
     this.canvas.height = Math.round(this.height * this.dpr);
   }
 
+  getCanvasCoords(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    return {
+      x: clientX - rect.left,
+      y: clientY - rect.top
+    };
+  }
+
+  isPointOnCord(clientX, clientY) {
+    if (!this.cordHitBox) return false;
+    const { x, y } = this.getCanvasCoords(clientX, clientY);
+    const b = this.cordHitBox;
+    return x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
+  }
+
+  findHitJoint(clientX, clientY) {
+    const { x, y } = this.getCanvasCoords(clientX, clientY);
+    for (let i = this.jointHitBoxes.length - 1; i >= 0; i--) {
+      const j = this.jointHitBoxes[i];
+      if (Math.hypot(x - j.x, y - j.y) <= j.r) {
+        return j.name;
+      }
+    }
+    return null;
+  }
+
   onWindowMouseMove(e) {
-    if (this.isDragging) return;
+    if (this.isPullingCord || this.isDraggingLamp || this.activeJoint) return;
     this.lastMouseMoveTime = Date.now();
     const rect = this.canvas.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
 
-    this.targetGazeX = Math.max(-1, Math.min(1, (e.clientX - centerX) / 280));
-    this.targetGazeY = Math.max(-1, Math.min(1, (e.clientY - centerY) / 200));
+    this.targetGazeX = Math.max(-1, Math.min(1, (e.clientX - centerX) / 260));
+    this.targetGazeY = Math.max(-1, Math.min(1, (e.clientY - centerY) / 190));
+  }
+
+  onCanvasMouseMove(e) {
+    if (this.isPullingCord || this.isDraggingLamp || this.activeJoint) return;
+    const hitJoint = this.findHitJoint(e.clientX, e.clientY);
+    const overCord = !hitJoint && this.isPointOnCord(e.clientX, e.clientY);
+    this.hoveredJoint = hitJoint;
+    this.isHoveringCord = overCord;
+    if (hitJoint) {
+      this.canvas.style.cursor = "grab";
+    } else if (overCord) {
+      this.canvas.style.cursor = "pointer";
+    } else {
+      this.canvas.style.cursor = "default";
+    }
   }
 
   onMouseDown(e) {
     if (e.button !== 0) return;
-    this.startDrag(e.clientX, e.clientY);
+    this.startInteraction(e.clientX, e.clientY);
   }
 
   onWindowMouseMoveDrag(e) {
-    if (!this.isDragging) return;
-    this.currentDragX = e.clientX;
-    this.currentDragY = e.clientY;
+    if (!this.isPullingCord && !this.isDraggingLamp && !this.activeJoint) return;
+    this.moveInteraction(e.clientX, e.clientY);
   }
 
   onWindowMouseUp() {
-    if (!this.isDragging) return;
-    this.endDrag();
+    if (!this.isPullingCord && !this.isDraggingLamp && !this.activeJoint) return;
+    this.endInteraction();
   }
 
   onTouchStart(e) {
     if (e.touches.length > 0) {
       e.preventDefault();
       const touch = e.touches[0];
-      this.startDrag(touch.clientX, touch.clientY);
+      this.startInteraction(touch.clientX, touch.clientY);
     }
   }
 
   onTouchMove(e) {
-    if (!this.isDragging) return;
+    if (!this.isPullingCord && !this.isDraggingLamp && !this.activeJoint) return;
     if (e.touches.length > 0) {
       e.preventDefault();
       const touch = e.touches[0];
-      this.currentDragX = touch.clientX;
-      this.currentDragY = touch.clientY;
+      this.moveInteraction(touch.clientX, touch.clientY);
     }
   }
 
   onTouchEnd() {
-    if (!this.isDragging) return;
-    this.endDrag();
+    if (!this.isPullingCord && !this.isDraggingLamp && !this.activeJoint) return;
+    this.endInteraction();
   }
 
-  startDrag(clientX, clientY) {
-    this.isDragging = true;
+  startInteraction(clientX, clientY) {
     this.dragStartX = clientX;
     this.dragStartY = clientY;
     this.currentDragX = clientX;
     this.currentDragY = clientY;
-    this.blushUntil = Date.now() + 5000;
-    this.cryUntil = Date.now() + 5000; // Khi kéo nhân vật khóc 5 giây sau trở lại bình thường
-    this.wasCrying = true;
-    this.canvas.classList.add("is-dragging");
+    this.dragMoved = false;
 
     if (this.hintEl) {
       this.hintEl.style.opacity = "0";
     }
-    this.setStatus("Huhu... đừng kéo má tớ mà, đau quá à! 😭");
+
+    const hitJoint = this.findHitJoint(clientX, clientY);
+    if (hitJoint) {
+      this.activeJoint = hitJoint;
+      this.hoveredJoint = hitJoint;
+      if (hitJoint === "base") {
+        this.jointDragOrigin = { x: clientX, y: clientY, startOffX: this.baseOffsetX, startOffY: 0 };
+      } else if (hitJoint === "elbow") {
+        this.jointDragOrigin = { x: clientX, y: clientY, startOffX: this.elbowOffsetX, startOffY: this.elbowOffsetY };
+      } else {
+        this.jointDragOrigin = { x: clientX, y: clientY, startOffX: this.headOffsetX, startOffY: this.headOffsetY };
+      }
+      this.canvas.style.cursor = "grabbing";
+    } else if (this.isPointOnCord(clientX, clientY)) {
+      this.isPullingCord = true;
+      this.canvas.style.cursor = "grabbing";
+    } else {
+      this.isDraggingLamp = true;
+      this.canvas.classList.add("is-dragging");
+      this.canvas.style.cursor = "grabbing";
+    }
   }
 
-  endDrag() {
-    this.isDragging = false;
-    this.blushUntil = Math.max(this.blushUntil, Date.now() + 5000);
-    this.cryUntil = Math.max(this.cryUntil, Date.now() + 5000);
-    this.canvas.classList.remove("is-dragging");
-    if (navigator.vibrate) {
-      try { navigator.vibrate([40, 60, 40]); } catch (_) {}
+  moveInteraction(clientX, clientY) {
+    this.currentDragX = clientX;
+    this.currentDragY = clientY;
+    const dx = clientX - this.dragStartX;
+    const dy = clientY - this.dragStartY;
+    if (Math.hypot(dx, dy) > 4) {
+      this.dragMoved = true;
     }
-    this.setStatus("Huhu... kéo dãn đau muốn rớt nước mắt! 😭", 4000);
+
+    if (this.activeJoint) {
+      const s = Math.min(this.width / 340, this.height / 310);
+      const jdx = (clientX - this.jointDragOrigin.x) / Math.max(0.5, s);
+      const jdy = (clientY - this.jointDragOrigin.y) / Math.max(0.5, s);
+      if (this.activeJoint === "base") {
+        this.baseOffsetX = Math.max(-58, Math.min(58, this.jointDragOrigin.startOffX + jdx));
+      } else if (this.activeJoint === "elbow") {
+        this.elbowOffsetX = Math.max(-70, Math.min(70, this.jointDragOrigin.startOffX + jdx));
+        this.elbowOffsetY = Math.max(-55, Math.min(55, this.jointDragOrigin.startOffY + jdy));
+      } else if (this.activeJoint === "head") {
+        this.headOffsetX = Math.max(-85, Math.min(85, this.jointDragOrigin.startOffX + jdx));
+        this.headOffsetY = Math.max(-55, Math.min(70, this.jointDragOrigin.startOffY + jdy));
+      }
+      return;
+    }
+
+    if (this.isPullingCord) {
+      const clampedDy = Math.max(0, Math.min(46, dy));
+      this.cordPullY = clampedDy;
+      this.cordAngle = Math.max(-0.22, Math.min(0.22, dx * 0.004));
+    } else if (this.isDraggingLamp) {
+      this.dragTiltX = Math.max(-1, Math.min(1, dx / 120));
+      this.dragTiltY = Math.max(-1, Math.min(1, dy / 120));
+      this.targetGazeX = this.dragTiltX;
+      this.targetGazeY = this.dragTiltY;
+    }
+  }
+
+  endInteraction() {
+    if (this.activeJoint) {
+      this.activeJoint = null;
+      this.canvas.style.cursor = this.hoveredJoint ? "grab" : "default";
+      return;
+    }
+
+    if (this.isPullingCord) {
+      const pulledEnough = this.cordPullY >= 10 || !this.dragMoved;
+      if (pulledEnough) {
+        this.toggleLight();
+      }
+      this.cordVelY = -6.5;
+      this.isPullingCord = false;
+      this.canvas.style.cursor = this.isHoveringCord ? "pointer" : "default";
+    }
+
+    if (this.isDraggingLamp) {
+      if (!this.dragMoved) {
+        this.headBounceVel = 0.08;
+        this.isBlinking = true;
+        this.blinkStartTime = Date.now();
+      }
+      this.isDraggingLamp = false;
+      this.dragTiltX = 0;
+      this.dragTiltY = 0;
+      this.canvas.classList.remove("is-dragging");
+      this.canvas.style.cursor = this.isHoveringCord ? "pointer" : "default";
+    }
+  }
+
+  triggerCordPull() {
+    this.cordPullY = 26;
+    this.cordVelY = -7.5;
+    this.toggleLight();
+  }
+
+  toggleLight() {
+    this.isLightOn = !this.isLightOn;
+    this.headBounceVel = this.isLightOn ? -0.1 : 0.09;
+    this.cordVelAngle += (Math.random() > 0.5 ? 1 : -1) * 0.05;
+    if (typeof window.syncThemeWithLamp === "function") {
+      window.syncThemeWithLamp(this.isLightOn);
+    }
+    this.setStatus(
+      this.isLightOn ? "💡 Đèn đã bật (nền tối)!" : "☀️ Đèn đã tắt (nền sáng)!",
+      2800
+    );
+    if (navigator.vibrate) {
+      try { navigator.vibrate(25); } catch (_) {}
+    }
   }
 
   setEmotion(emotion) {
@@ -1000,49 +1161,7 @@ class AIFaceTracker {
     } else {
       this.currentEmotion = emotion;
     }
-    this.updateEmotionUI();
-
-    const msgs = {
-      happy: "Bé Mochi đang siêu vui vẻ cười tít mắt nè! 😄✨",
-      love: "Bé Mochi thả ngàn trái tim yêu thương gửi đến bạn! 😍💖",
-      nerd: "Bé Mochi đeo kính cận thành giáo sư AI mọt sách! 🤓📚",
-      shocked: "Ủa gì vậy trời? Bé Mochi hoang mang tột độ! 😧⚡",
-      lie: "Mũi tớ dài ra như Pinocchio rồi nè, không nói dối đâu nha! 🤥🤥",
-      sleepy: "Oaaa... Buồn ngủ quá, bong bóng mũi phập phồng nè! 😪💤",
-      unamused: "Hứ, tớ đang giận dỗi và liếc chán nản bạn đó! 😒💅",
-      rolling: "Ủa alo? Đảo mắt lên trần nhà luôn nè! 🙄🙄",
-      normal: ""
-    };
-    if (this.currentEmotion !== "normal") {
-      this.setStatus(msgs[this.currentEmotion] || "", 3500);
-    } else {
-      this.setStatus("", 0);
-    }
-
-    // Mochi nảy nhẹ khi đổi cảm xúc
-    this.velY = -4;
-    if (this.currentEmotion !== "normal") {
-      this.blushUntil = Date.now() + 4000;
-    }
-  }
-
-  updateEmotionUI() {
-    const emotionBtns = {
-      happy: document.getElementById("btnEmoHappy"),
-      love: document.getElementById("btnEmoLove"),
-      nerd: document.getElementById("btnEmoNerd"),
-      shocked: document.getElementById("btnEmoShocked"),
-      lie: document.getElementById("btnEmoLie"),
-      sleepy: document.getElementById("btnEmoSleepy"),
-      unamused: document.getElementById("btnEmoUnamused"),
-      rolling: document.getElementById("btnEmoRolling")
-    };
-    Object.keys(emotionBtns).forEach((key) => {
-      const btn = emotionBtns[key];
-      if (btn) {
-        btn.classList.toggle("active", this.currentEmotion === key);
-      }
-    });
+    this.headBounceVel = -0.07;
   }
 
   setStatus(text, duration = 0) {
@@ -1061,196 +1180,25 @@ class AIFaceTracker {
     }
   }
 
-  feed(flavor) {
-    if (this.isExploding) return;
-
-    this.feedCount++;
-
-    if (this.feedCount > 3) {
-      // Cho ăn vượt quá 3 lần sẽ phát nổ và trở lại hình dạng bình thường!
-      this.triggerExplosion();
-      return;
-    }
-
-    // Tăng kích thước dần dần mỗi lần ăn (1.0 -> 1.25 -> 1.50 -> 1.75)
-    this.targetGrowthScale = 1.0 + this.feedCount * 0.25;
-    this.isEating = true;
-    this.eatingStart = Date.now();
-    this.blushUntil = Date.now() + 5000;
-
-    const feedMessages = {
-      1: "Măm măm... Bánh Mochi ngon quá, tớ béo lên một chút rồi nè! (Lần 1/3) 😋",
-      2: "Ngoàm ngoàm... Tớ to thêm một vòng phổng phao rồi nè! (Lần 2/3) 🥟",
-      3: "Căng tròn sắp nổ tung rồi đó nha! Ăn thêm cái nữa là BÙÙÙM! (Lần 3/3) 💣"
-    };
-
-    this.setStatus(feedMessages[this.feedCount] || "Mochi tròn xoe no căng bụng rồi! 🥰", 3800);
-
-    // Mochi nảy tưng tưng vì no
-    this.velY = -3 - this.feedCount * 2;
-
-    if (navigator.vibrate) {
-      try { navigator.vibrate([40, 50, 40]); } catch (_) {}
-    }
-  }
-
-  triggerExplosion() {
-    this.isExploding = true;
-    this.explosionTime = Date.now();
-    this.feedCount = 0;
-    this.targetGrowthScale = 1.0;
-    this.growthScale = 0.35; // Co nhỏ sau vụ nổ rồi phục hồi về 1.0
-    this.isEating = false;
-    this.chewProgress = 0;
-
-    // Sinh các hạt nổ bung toả khắp khung hình
-    this.explosionParticles = [];
-    const count = 52;
-    const colors = ["#fb7185", "#38bdf8", "#facc15", "#a855f7", "#ffffff", "#4ade80", "#f43f5e", "#fb923c"];
-    const centerX = this.width / 2;
-    const centerY = this.height / 2;
-
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-      const speed = 4.5 + Math.random() * 8.5;
-      this.explosionParticles.push({
-        x: centerX,
-        y: centerY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        r: 3 + Math.random() * 6,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        life: 1.0,
-        decay: 0.016 + Math.random() * 0.018,
-        isStar: Math.random() > 0.45
-      });
-    }
-
-    if (navigator.vibrate) {
-      try { navigator.vibrate([100, 50, 100, 50, 200]); } catch (_) {}
-    }
-
-    this.setStatus("💥 BÙÙÙM! Ăn no quá phát nổ rồi... Bé Mochi biến về ban đầu nè! 💨✨", 4500);
-
-    setTimeout(() => {
-      this.isExploding = false;
-      this.targetGrowthScale = 1.0;
-    }, 1800);
-  }
-
-  spawnCrumb() {
-    const rx = this.rx || 105;
-    const mouthX = (this.width / 2 + 12) + (this.gazeX * 8.5) * 0.45;
-    const mouthY = (this.height / 2 - 4) + rx * 0.36;
-    const colors = {
-      pink: ["#fb7185", "#f43f5e", "#fda4af", "#fff1f2"],
-      yellow: ["#facc15", "#f59e0b", "#fde047", "#fef9c3"],
-      matcha: ["#4ade80", "#22c55e", "#86efac", "#dcfce7"],
-      white: ["#ffffff", "#f8fafc", "#f1f5f9", "#e2e8f0"]
-    };
-    const palette = colors[this.currentFlavor] || ["#f472b6", "#fbbf24", "#34d399"];
-    const col = palette[Math.floor(Math.random() * palette.length)];
-
-    this.crumbs.push({
-      x: mouthX + (Math.random() - 0.5) * 32,
-      y: mouthY + (Math.random() - 0.5) * 12,
-      vx: (Math.random() - 0.5) * 2.8,
-      vy: -1.6 - Math.random() * 2.2,
-      r: 2.5 + Math.random() * 2.5,
-      col: col,
-      isHeart: Math.random() > 0.55,
-      life: 1.0,
-      scale: 1.0
-    });
-  }
-
   update() {
     const now = Date.now();
 
-    // Tăng dần kích thước khi được cho ăn Mochi trắng
-    if (this.growthScale === undefined) this.growthScale = 1.0;
-    if (this.targetGrowthScale === undefined) this.targetGrowthScale = 1.0;
-    this.growthScale += (this.targetGrowthScale - this.growthScale) * 0.12;
+    // Nội suy độ sáng tối mượt mà
+    const targetLight = this.isLightOn ? 1.0 : 0.0;
+    this.lightIntensity += (targetLight - this.lightIntensity) * 0.14;
 
-    // Cập nhật các hạt nổ bung toả
-    if (this.explosionParticles && this.explosionParticles.length > 0) {
-      this.explosionParticles = this.explosionParticles.filter((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.94;
-        p.vy = p.vy * 0.94 + 0.18; // hiệu ứng trọng lực rơi xuống
-        p.life -= p.decay;
-        return p.life > 0;
-      });
-    }
-
-    // Từ từ đổi màu theo bánh vừa ăn (Smooth Color Interpolation)
-    const lerpRate = 0.045;
-    ["c0", "c1", "c2", "c3", "c4"].forEach((key) => {
-      for (let i = 0; i < 3; i++) {
-        this.currentPalette[key][i] +=
-          (this.targetPalette[key][i] - this.currentPalette[key][i]) * lerpRate;
-      }
-    });
-    for (let i = 0; i < 4; i++) {
-      this.currentPalette.stroke[i] +=
-        (this.targetPalette.stroke[i] - this.currentPalette.stroke[i]) * lerpRate;
-      this.currentPalette.rim[i] +=
-        (this.targetPalette.rim[i] - this.currentPalette.rim[i]) * lerpRate;
-    }
-
-    // Cập nhật hiệu ứng ăn bánh & nhai nhóp nhép
-    if (this.isEating) {
-      const elapsed = now - this.eatingStart;
-      const totalDuration = 2200;
-      if (elapsed < totalDuration) {
-        if (elapsed < 350) {
-          this.chewProgress = elapsed / 350;
-        } else if (elapsed < 1850) {
-          const chewTime = elapsed - 350;
-          this.chewProgress = 0.35 + Math.sin(chewTime * 0.02) * 0.45;
-          this.dispY += Math.sin(chewTime * 0.02) * 0.35;
-        } else {
-          this.chewProgress = (1 - (elapsed - 1850) / 350) * 0.2;
-        }
-
-        if (Math.random() < 0.25 && elapsed > 350 && elapsed < 1850) {
-          this.spawnCrumb();
-        }
-      } else {
-        this.isEating = false;
-        this.chewProgress = 0;
-      }
-    }
-
-    // Cập nhật vụn bánh / trái tim bay
-    this.crumbs = this.crumbs.filter((c) => {
-      c.x += c.vx;
-      c.y += c.vy;
-      c.vy += 0.08;
-      c.life -= 0.028;
-      c.scale = Math.max(0, c.life);
-      return c.life > 0;
-    });
-
-    // Hết khóc sau 5 giây thì thông báo tươi cười trở lại
-    if (this.wasCrying && now >= this.cryUntil) {
-      this.wasCrying = false;
-      this.setStatus("Hết đau rồi, lại tươi cười với bạn nè! 🥰", 3000);
-    }
-
-    // Khi chuột không di chuyển hoặc trên điện thoại -> tự động liếc nhìn tự nhiên
-    if (now - this.lastMouseMoveTime > 1800 && !this.isDragging) {
+    // Khi chuột đứng yên -> tự động liếc nhìn tự nhiên
+    if (now - this.lastMouseMoveTime > 2000 && !this.isPullingCord && !this.isDraggingLamp && !this.activeJoint) {
       if (now > this.nextIdleShift) {
-        this.idleTargetX = (Math.random() - 0.5) * 1.3;
-        this.idleTargetY = (Math.random() - 0.4) * 0.9;
-        this.nextIdleShift = now + 1600 + Math.random() * 2400;
+        this.idleTargetX = (Math.random() - 0.5) * 1.15;
+        this.idleTargetY = (Math.random() - 0.45) * 0.85;
+        this.nextIdleShift = now + 1800 + Math.random() * 2400;
       }
       this.targetGazeX = this.idleTargetX;
       this.targetGazeY = this.idleTargetY;
     }
 
-    // Nội suy mượt mà hướng nhìn
+    // Nội suy hướng nhìn
     this.gazeX += (this.targetGazeX - this.gazeX) * 0.12;
     this.gazeY += (this.targetGazeY - this.gazeY) * 0.12;
 
@@ -1261,7 +1209,7 @@ class AIFaceTracker {
     }
     if (this.isBlinking) {
       const elapsed = now - this.blinkStartTime;
-      const blinkDuration = 180;
+      const blinkDuration = 170;
       if (elapsed < blinkDuration) {
         this.blinkProgress = Math.sin((elapsed / blinkDuration) * Math.PI);
       } else {
@@ -1271,42 +1219,69 @@ class AIFaceTracker {
       }
     }
 
-    // Vật lý biến dạng đàn hồi Mochi 3D khi kéo chuột & lò xo nảy lại (Squash & Stretch)
-    if (this.isDragging) {
-      const rawDx = this.currentDragX - this.dragStartX;
-      const rawDy = this.currentDragY - this.dragStartY;
-      const rawDist = Math.hypot(rawDx, rawDy);
-      const maxPull = 95;
-      const tension = maxPull * Math.tanh(rawDist / maxPull);
-      const angle = Math.atan2(rawDy, rawDx);
-
-      const targetX = Math.cos(angle) * tension;
-      const targetY = Math.sin(angle) * tension;
-
-      const prevX = this.dispX;
-      const prevY = this.dispY;
-      this.dispX += (targetX - this.dispX) * 0.45;
-      this.dispY += (targetY - this.dispY) * 0.45;
-      this.velX = (this.dispX - prevX) * 0.85;
-      this.velY = (this.dispY - prevY) * 0.85;
-    } else {
-      // Mô phỏng lò xo giảm chấn (Spring-Damper Physics)
-      const springK = 0.12;
-      const damping = 0.83;
-      const ax = -springK * this.dispX;
-      const ay = -springK * this.dispY;
-      this.velX = (this.velX + ax) * damping;
-      this.velY = (this.velY + ay) * damping;
-      this.dispX += this.velX;
-      this.dispY += this.velY;
-
-      if (Math.hypot(this.dispX, this.dispY) < 0.12 && Math.hypot(this.velX, this.velY) < 0.12) {
-        this.dispX = 0;
-        this.dispY = 0;
-        this.velX = 0;
-        this.velY = 0;
+    // Vật lý lò xo dây giật
+    if (!this.isPullingCord) {
+      const k = 0.22;
+      const damp = 0.78;
+      this.cordVelY = (this.cordVelY - k * this.cordPullY) * damp;
+      this.cordPullY += this.cordVelY;
+      if (Math.abs(this.cordPullY) < 0.08 && Math.abs(this.cordVelY) < 0.08) {
+        this.cordPullY = 0;
+        this.cordVelY = 0;
       }
     }
+
+    // Đu đưa nhẹ của dây giật theo chuyển động đầu đèn
+    const targetSwing = -this.gazeX * 0.08;
+    this.cordVelAngle = (this.cordVelAngle + (targetSwing - this.cordAngle) * 0.12) * 0.86;
+    this.cordAngle += this.cordVelAngle;
+
+    // Nhún nhẹ đầu đèn
+    this.headBounceVel = (this.headBounceVel - this.headBounce * 0.2) * 0.8;
+    this.headBounce += this.headBounceVel;
+  }
+
+  drawBulbEyes(ctx, bulbX, bulbY, bulbR) {
+    const px = this.gazeX * (bulbR * 0.24);
+    const py = this.gazeY * (bulbR * 0.18);
+    const eyeSpacing = bulbR * 0.42;
+    const eyeY = bulbY - bulbR * 0.04 + py;
+    const eyeStroke = this.lightIntensity > 0.35 ? "#1e1b2e" : "#cbd5e1";
+
+    [-1, 1].forEach((dir) => {
+      const eyeX = bulbX + dir * eyeSpacing + px;
+      if (this.blinkProgress > 0.65) {
+        ctx.beginPath();
+        ctx.moveTo(eyeX - bulbR * 0.16, eyeY);
+        ctx.lineTo(eyeX + bulbR * 0.16, eyeY);
+        ctx.lineWidth = Math.max(1.6, bulbR * 0.11);
+        ctx.strokeStyle = eyeStroke;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      } else {
+        const er = bulbR * 0.19;
+        const eh = er * (1 - this.blinkProgress * 0.9);
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(eyeX, eyeY, er, eh, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(30, 27, 46, 0.35)";
+        ctx.stroke();
+
+        const pupilOffsetX = this.gazeX * (er * 0.42);
+        const pupilOffsetY = this.gazeY * (er * 0.42);
+        ctx.fillStyle = "#18181b";
+        ctx.beginPath();
+        ctx.arc(eyeX + pupilOffsetX, eyeY + pupilOffsetY, er * 0.56, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(eyeX + pupilOffsetX - er * 0.18, eyeY + pupilOffsetY - er * 0.2, er * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
   }
 
   draw() {
@@ -1316,940 +1291,303 @@ class AIFaceTracker {
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.scale(this.dpr, this.dpr);
 
-    const now = Date.now();
-    const isCrying = now < this.cryUntil;
+    const w = this.width;
+    const h = this.height;
+    const li = this.lightIntensity;
 
-    // Căn giữa màn hình ô tương tác
-    const cx = this.width / 2;
-    const cy = this.height / 2 - 4;
+    // Tỷ lệ và vị trí trung tâm đèn (trong suốt, hòa vào nền web, không bị che/cắt mép)
+    const s = Math.min(w / 380, h / 320);
+    const centerX = w * 0.52;
+    const baseY = h * 0.87;
 
-    // 1. NỀN GRADIENT PASTEL HỒNG TÍM
-    const bgGrad = ctx.createLinearGradient(0, 0, this.width, this.height);
-    bgGrad.addColorStop(0, "#ffd3e2");    // hồng pastel ấm
-    bgGrad.addColorStop(0.38, "#f3e0f7"); // tím hồng nhạt
-    bgGrad.addColorStop(0.75, "#e2e4ff"); // tím xanh pastel
-    bgGrad.addColorStop(1, "#d8dcff");    // xanh tím pastel dịu
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, this.width, this.height);
+    // Tọa độ các khớp (kết hợp vị trí kéo của người dùng)
+    const baseJointX = centerX + (52 + this.baseOffsetX) * s;
+    const baseJointY = baseY - 10 * s;
+    const elbowX = baseJointX + (26 + this.elbowOffsetX) * s;
+    const elbowY = baseY - (118 - this.elbowOffsetY) * s;
+    const headPivotX = elbowX + (-52 + this.headOffsetX) * s + this.gazeX * 10 * s;
+    const headPivotY = elbowY + (-78 + this.headOffsetY) * s + this.gazeY * 6 * s;
+    const headCenterX = headPivotX - 32 * s;
+    const headCenterY = headPivotY + 4 * s;
+    const headTilt = this.gazeX * 0.32 + this.gazeY * 0.12 + this.headBounce;
 
-    const pullDist = Math.hypot(this.dispX, this.dispY);
-    const pullAngle = Math.atan2(this.dispY, this.dispX);
-    const stretch = 1 + (pullDist / 95) * 0.46;
-    const squash = 1 / Math.sqrt(stretch);
-
-    // 2. KÍCH THƯỚC KHUÔN MẶT TO NỔI BẬT + PHÓNG TO KHI ĐƯỢC CHO ĂN (Dynamic Large Sizing & Feeding Growth)
-    const baseRx = Math.min(this.width * 0.32, this.height * 0.38, 110);
-    const rx = baseRx * (this.growthScale || 1.0);
-    const ry = rx * 0.94;
-    this.rx = rx;
-
-    // 3. BÓNG ĐỔ 3D MỀM BÊN DƯỚI (Soft Contact Shadow)
-    const shadowY = cy + ry + 4 + (this.dispY * 0.22);
-    const shadowRx = (rx * 0.88) * (pullDist > 0.01 ? (1 / Math.sqrt(stretch)) : 1);
-    const shadowRy = (rx * 0.19) * (pullDist > 0.01 ? stretch : 1);
-    const shadowGrad = ctx.createRadialGradient(cx + (this.dispX * 0.22), shadowY, 2, cx + (this.dispX * 0.22), shadowY, shadowRx);
-    shadowGrad.addColorStop(0, "rgba(165, 155, 195, 0.45)");
-    shadowGrad.addColorStop(0.5, "rgba(165, 155, 195, 0.2)");
-    shadowGrad.addColorStop(1, "rgba(165, 155, 195, 0)");
-    ctx.fillStyle = shadowGrad;
+    // 1. BÓNG ĐỔ & VÙNG SÁNG TRÊN SÀN (Đồng bộ theo hướng chiếu từ đầu đèn xuống sàn)
+    const floorCenterX = centerX + (34 + this.baseOffsetX) * s;
+    const floorShadowGrad = ctx.createRadialGradient(
+      floorCenterX - 10 * s, baseY + 4 * s, 6 * s,
+      floorCenterX - 10 * s, baseY + 4 * s, 96 * s
+    );
+    floorShadowGrad.addColorStop(0, "rgba(0, 0, 0, 0.45)");
+    floorShadowGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = floorShadowGrad;
     ctx.beginPath();
-    ctx.ellipse(cx + (this.dispX * 0.22), shadowY, shadowRx, shadowRy, 0, 0, Math.PI * 2);
+    ctx.ellipse(floorCenterX - 10 * s, baseY + 4 * s, 96 * s, 16 * s, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Di chuyển và biến dạng theo vật lý đàn hồi
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(this.dispX * 0.0015 + this.gazeX * 0.04);
-
-    if (pullDist > 0.01) {
-      ctx.translate(this.dispX * 0.58, this.dispY * 0.58);
-      ctx.rotate(pullAngle);
-      ctx.scale(stretch, squash);
-      ctx.rotate(-pullAngle);
+    const dropY = Math.max(40 * s, baseY - headCenterY);
+    if (li > 0.01) {
+      const poolX = headCenterX - dropY * Math.tan(headTilt);
+      const poolRx = 104 * s;
+      const poolRy = 18 * s;
+      ctx.save();
+      ctx.translate(poolX, baseY);
+      ctx.scale(1, poolRy / poolRx);
+      const poolGrad = ctx.createRadialGradient(0, 0, 4 * s, 0, 0, poolRx);
+      poolGrad.addColorStop(0, `rgba(254, 240, 138, ${0.42 * li})`);
+      poolGrad.addColorStop(0.45, `rgba(253, 224, 71, ${0.22 * li})`);
+      poolGrad.addColorStop(0.8, `rgba(250, 204, 21, ${0.08 * li})`);
+      poolGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+      ctx.fillStyle = poolGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, poolRx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
-    const px = this.gazeX * 8.5;
-    const py = this.gazeY * 6.5;
-
-    // 4. THÂN NHÂN VẬT MOCHI 3D (Đổi màu dần dần theo bánh vừa ăn)
+    // 2. CHÂN ĐẾ ĐÈN
+    const baseGrad = ctx.createLinearGradient(floorCenterX - 56 * s, baseY - 8 * s, floorCenterX + 56 * s, baseY + 10 * s);
+    baseGrad.addColorStop(0, "#2b3040");
+    baseGrad.addColorStop(0.5, "#191c26");
+    baseGrad.addColorStop(1, "#0e1017");
+    ctx.fillStyle = baseGrad;
     ctx.beginPath();
-    ctx.moveTo(0, -ry);
-    ctx.bezierCurveTo(rx * 0.95, -ry * 0.95, rx * 1.05, -ry * 0.1, rx * 1.03, rx * 0.20);
-    ctx.bezierCurveTo(rx * 0.98, ry * 0.82, rx * 0.55, ry * 1.02, 0, ry * 1.02);
-    ctx.bezierCurveTo(-rx * 0.55, ry * 1.02, -rx * 0.98, ry * 0.82, -rx * 1.03, rx * 0.20);
-    ctx.bezierCurveTo(-rx * 1.05, -ry * 0.1, -rx * 0.95, -ry * 0.95, 0, -ry);
-    ctx.closePath();
-
-    // Hiệu ứng ánh sáng 3D chuyển sắc từ từ theo bánh ăn
-    const p = this.currentPalette;
-    const rgbStr = (arr) => `rgb(${Math.round(arr[0])}, ${Math.round(arr[1])}, ${Math.round(arr[2])})`;
-    const rgbaStr = (arr) => `rgba(${Math.round(arr[0])}, ${Math.round(arr[1])}, ${Math.round(arr[2])}, ${arr[3]})`;
-
-    const lightX = -rx * 0.32 + px * 0.45;
-    const lightY = -ry * 0.38 + py * 0.45;
-    const bodyGrad = ctx.createRadialGradient(lightX, lightY, rx * 0.15, 0, 10, rx * 1.15);
-    bodyGrad.addColorStop(0, rgbStr(p.c0));
-    bodyGrad.addColorStop(0.52, rgbStr(p.c1));
-    bodyGrad.addColorStop(0.80, rgbStr(p.c2));
-    bodyGrad.addColorStop(0.95, rgbStr(p.c3));
-    bodyGrad.addColorStop(1, rgbStr(p.c4));
-    ctx.fillStyle = bodyGrad;
+    ctx.ellipse(floorCenterX, baseY, 56 * s, 11 * s, 0, 0, Math.PI * 2);
     ctx.fill();
-
-    // Viền stroke mềm mại
-    ctx.strokeStyle = rgbaStr(p.stroke);
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Ánh sáng phản xạ môi trường (Ambient Rim Light)
-    const rimGrad = ctx.createRadialGradient(rx * 0.55, ry * 0.55, 15, rx * 0.55, ry * 0.55, rx * 0.75);
-    rimGrad.addColorStop(0, rgbaStr(p.rim));
-    rimGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = rimGrad;
+    // 3. THÂN ĐÈN (2 THANH KHỚP)
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(baseJointX, baseJointY);
+    ctx.lineTo(elbowX, elbowY);
+    ctx.lineTo(headPivotX, headPivotY);
+    ctx.strokeStyle = "#181b24";
+    ctx.lineWidth = 9 * s;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(baseJointX - 1.5 * s, baseJointY);
+    ctx.lineTo(elbowX - 1.5 * s, elbowY);
+    ctx.lineTo(headPivotX - 1.5 * s, headPivotY);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = 2 * s;
+    ctx.stroke();
+
+    // Hàm vẽ khớp vàng (có highlight khi hover/kéo)
+    const drawGoldJoint = (jx, jy, r, withDash = false, isHighlighted = false) => {
+      if (withDash || isHighlighted) {
+        ctx.save();
+        ctx.setLineDash(isHighlighted ? [] : [2.5 * s, 3.5 * s]);
+        ctx.beginPath();
+        ctx.arc(jx, jy, r + (isHighlighted ? 7 * s : 5.5 * s), 0, Math.PI * 2);
+        ctx.strokeStyle = isHighlighted ? "rgba(254, 240, 138, 0.85)" : "rgba(253, 224, 71, 0.45)";
+        ctx.lineWidth = (isHighlighted ? 2 : 1.2) * s;
+        ctx.stroke();
+        ctx.restore();
+      }
+      const jg = ctx.createRadialGradient(jx - r * 0.3, jy - r * 0.3, 1, jx, jy, r);
+      jg.addColorStop(0, "#fef08a");
+      jg.addColorStop(0.55, "#f59e0b");
+      jg.addColorStop(1, "#92400e");
+      ctx.fillStyle = jg;
+      ctx.beginPath();
+      ctx.arc(jx, jy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#14161f";
+      ctx.beginPath();
+      ctx.arc(jx, jy, r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    // 4. ĐẦU ĐÈN + CHỤP ĐÈN + BÓNG ĐÈN (XOAY NHÌN THEO CON TRỎ)
+    ctx.save();
+    ctx.translate(headCenterX, headCenterY);
+    ctx.rotate(headTilt);
+
+    const shadeRx = 54 * s;
+    const shadeRy = 44 * s;
+    const bulbY = 14 * s;
+    const bulbR = 16 * s;
+
+    // Chùm ánh sáng hình nón tỏa xuống khớp với vùng sáng tròn dưới chân đèn
+    if (li > 0.01) {
+      const coneLen = Math.min(260 * s, dropY / Math.max(0.5, Math.cos(headTilt)) + 6 * s);
+      const coneGrad = ctx.createLinearGradient(0, bulbY, 0, coneLen);
+      coneGrad.addColorStop(0, `rgba(254, 240, 138, ${0.36 * li})`);
+      coneGrad.addColorStop(0.5, `rgba(253, 224, 71, ${0.16 * li})`);
+      coneGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+      ctx.fillStyle = coneGrad;
+      ctx.beginPath();
+      ctx.moveTo(-shadeRx * 0.85, 16 * s);
+      ctx.lineTo(shadeRx * 0.85, 16 * s);
+      ctx.lineTo(shadeRx * 1.9, coneLen);
+      ctx.lineTo(-shadeRx * 1.9, coneLen);
+      ctx.closePath();
+      ctx.fill();
+
+      const haloGrad = ctx.createRadialGradient(0, bulbY, bulbR * 0.3, 0, bulbY, bulbR * 3.1);
+      haloGrad.addColorStop(0, `rgba(255, 255, 255, ${0.9 * li})`);
+      haloGrad.addColorStop(0.35, `rgba(254, 240, 138, ${0.55 * li})`);
+      haloGrad.addColorStop(0.7, `rgba(250, 204, 21, ${0.2 * li})`);
+      haloGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(0, bulbY, bulbR * 3.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mặt trong chụp đèn
+    ctx.fillStyle = li > 0.2 ? "#26231d" : "#11131a";
+    ctx.beginPath();
+    ctx.ellipse(0, 14 * s, shadeRx * 0.96, 15 * s, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 5. VỆT MÁ HỒNG (Đỏ rực 2 má khi khóc, khi kéo hoặc khi ăn bánh ngon)
-    const remainingBlush = this.blushUntil - now;
-    let blushFactor = isCrying ? 1.0 : 0;
-    if (!isCrying && remainingBlush > 0) {
-      blushFactor = remainingBlush > 800 ? 1.0 : remainingBlush / 800;
-    }
-
-    [-1, 1].forEach((dir) => {
-      const blushX = dir * (rx * 0.62) + px * 0.5;
-      const blushY = rx * 0.10 + py * 0.5;
-      ctx.save();
-      ctx.translate(blushX, blushY);
-      ctx.rotate(dir * 0.22);
-      const bW = rx * 0.20 + blushFactor * 5;
-      const bH = rx * 0.11 + blushFactor * 4;
-      const blushGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, bW);
-      if (blushFactor > 0.01) {
-        blushGrad.addColorStop(0, `rgba(244, 63, 94, ${0.45 + blushFactor * 0.5})`);
-        blushGrad.addColorStop(0.5, `rgba(251, 113, 133, ${0.25 + blushFactor * 0.45})`);
-        blushGrad.addColorStop(1, "rgba(244, 63, 94, 0)");
-      } else {
-        blushGrad.addColorStop(0, "rgba(244, 114, 182, 0.72)");
-        blushGrad.addColorStop(0.5, "rgba(244, 114, 182, 0.4)");
-        blushGrad.addColorStop(1, "rgba(244, 114, 182, 0)");
-      }
-      ctx.fillStyle = blushGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, bW, bH, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Nét vẽ má hồng ngượng ngùng cute
-      if (blushFactor > 0.3) {
-        ctx.strokeStyle = `rgba(225, 29, 72, ${blushFactor * 0.75})`;
-        ctx.lineWidth = 1.5;
-        ctx.lineCap = "round";
-        for (let i = -1; i <= 1; i++) {
-          ctx.beginPath();
-          ctx.moveTo(i * 5 - 2, 4);
-          ctx.lineTo(i * 5 + 2, -4);
-          ctx.stroke();
-        }
-      }
-
-      ctx.restore();
-    });
-
-    // 6. ĐÔI MẮT 3D TO TRÒN LIẾC NHÌN THEO CHUỘT (Hoặc Nhắm Khóc > < / Nhắm Cười ^ ^)
-    const eyeSpacing = rx * 0.36;
-    const eyeY = rx * 0.07 + py;
-    const outerEyeW = rx * 0.26;
-    const outerEyeH = (rx * 0.28) * (1 - this.blinkProgress * 0.95);
-
-    const isChewing = this.isEating && (now - this.eatingStart) > 300 && (now - this.eatingStart) < 1850;
-
-    [-1, 1].forEach((dir) => {
-      const eyeX = dir * eyeSpacing + px;
-
-      // Lông mày biểu cảm
-      if (this.currentEmotion === "shocked") {
-        // Lông mày nhướng cao hoang mang lo lắng 😧
-        ctx.beginPath();
-        ctx.moveTo(eyeX - dir * 10, eyeY - rx * 0.22);
-        ctx.quadraticCurveTo(eyeX, eyeY - rx * 0.28, eyeX + dir * 11, eyeY - rx * 0.20);
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = "#1e1e2d";
-        ctx.lineCap = "round";
-        ctx.stroke();
-      } else if (this.currentEmotion === "unamused") {
-        // Lông mày cau lại chán nản 😒
-        ctx.beginPath();
-        ctx.moveTo(eyeX - dir * 10, eyeY - rx * 0.20 + dir * 2);
-        ctx.lineTo(eyeX + dir * 10, eyeY - rx * 0.18 - dir * 2);
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = "#1e1e2d";
-        ctx.lineCap = "round";
-        ctx.stroke();
-      }
-
-      if (isCrying) {
-        // Đôi mắt khóc mếu máo nhắm tịt > < cực đáng yêu
-        const eyeSign = dir;
-        ctx.beginPath();
-        ctx.moveTo(eyeX - eyeSign * 11, eyeY - 8);
-        ctx.lineTo(eyeX + eyeSign * 8, eyeY);
-        ctx.lineTo(eyeX - eyeSign * 11, eyeY + 8);
-        ctx.lineWidth = 3.6;
-        ctx.strokeStyle = "#1e1e2d";
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.stroke();
-      } else if (isChewing || this.currentEmotion === "happy") {
-        // Mắt cười tít đáng yêu ^ ^
-        ctx.beginPath();
-        ctx.arc(eyeX, eyeY + 2, rx * 0.16, Math.PI * 1.15, Math.PI * 1.85);
-        ctx.lineWidth = 3.4;
-        ctx.strokeStyle = "#1e1e2d";
-        ctx.lineCap = "round";
-        ctx.stroke();
-      } else if (this.currentEmotion === "love") {
-        // Mắt trái tim đập thình thịch cực yêu 😍
-        const heartBeat = 0.9 + Math.sin(now * 0.01) * 0.14;
-        ctx.save();
-        ctx.translate(eyeX, eyeY);
-        ctx.scale(heartBeat, heartBeat);
-        ctx.fillStyle = "#f43f5e";
-        const hr = rx * 0.11;
-        ctx.beginPath();
-        ctx.arc(-hr * 0.45, -hr * 0.35, hr * 0.5, Math.PI, 0);
-        ctx.arc(hr * 0.45, -hr * 0.35, hr * 0.5, Math.PI, 0);
-        ctx.lineTo(0, hr * 0.75);
-        ctx.closePath();
-        ctx.fill();
-
-        // Ánh sáng lấp lánh trên mắt trái tim
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(-hr * 0.42, -hr * 0.4, hr * 0.15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      } else if (this.currentEmotion === "sleepy") {
-        // Mắt buồn ngủ nhắm tịt ngủ gật 😪
-        ctx.beginPath();
-        ctx.arc(eyeX, eyeY + 1, rx * 0.15, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.lineWidth = 3.2;
-        ctx.strokeStyle = "#1e1e2d";
-        ctx.lineCap = "round";
-        ctx.stroke();
-      } else if (this.blinkProgress > 0.65 || outerEyeH < 3) {
-        // Khi chớp mắt
-        ctx.beginPath();
-        ctx.arc(eyeX, eyeY - 2, rx * 0.17, Math.PI * 0.15, Math.PI * 0.85);
-        ctx.lineWidth = 3.2;
-        ctx.strokeStyle = "#1e1e2d";
-        ctx.lineCap = "round";
-        ctx.stroke();
-      } else {
-        // Hốc mắt / Vòng ngoài tròng mắt
-        ctx.beginPath();
-        ctx.ellipse(eyeX, eyeY, outerEyeW, outerEyeH, 0, 0, Math.PI * 2);
-        ctx.fillStyle = "#f5f6fb";
-        ctx.fill();
-        ctx.strokeStyle = "rgba(218, 224, 238, 0.85)";
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(eyeX, eyeY, outerEyeW - 0.5, outerEyeH - 0.5, 0, 0, Math.PI * 2);
-        ctx.clip();
-
-        let pupilOffsetX = this.gazeX * (rx * 0.095);
-        let pupilOffsetY = this.gazeY * (rx * 0.075);
-        let pupilR = rx * 0.145;
-
-        if (this.currentEmotion === "shocked") {
-          // Mắt hoang mang co nhỏ con ngươi và run rẩy 😧
-          pupilR = rx * 0.085;
-          pupilOffsetX += Math.sin(now * 0.04) * 1.5;
-          pupilOffsetY += Math.cos(now * 0.04) * 1.5;
-        } else if (this.currentEmotion === "rolling") {
-          // Đảo mắt lên tận trần nhà 🙄
-          pupilOffsetY = -outerEyeH * 0.52;
-          pupilOffsetX = 0;
-        } else if (this.currentEmotion === "unamused") {
-          // Mắt liếc xéo chán nản 😒
-          pupilOffsetX = -rx * 0.08;
-          pupilOffsetY = 0;
-        } else if (this.currentEmotion === "lie") {
-          // Mắt đảo liếc ngượng ngùng nói dối 🤥
-          pupilOffsetX = dir === 1 ? -rx * 0.07 : rx * 0.07;
-        }
-
-        const pupilX = eyeX + pupilOffsetX;
-        const pupilY = eyeY + pupilOffsetY;
-
-        // Tròng đen ánh tím sâu bóng bẩy
-        const pupilGrad = ctx.createRadialGradient(pupilX - 2, pupilY - 2, 1, pupilX, pupilY, pupilR);
-        pupilGrad.addColorStop(0, "#28273d");
-        pupilGrad.addColorStop(0.7, "#1c1b2b");
-        pupilGrad.addColorStop(1, "#12111d");
-
-        ctx.beginPath();
-        ctx.arc(pupilX, pupilY, pupilR, 0, Math.PI * 2);
-        ctx.fillStyle = pupilGrad;
-        ctx.fill();
-
-        // Điểm phản quang chính (Catchlight): Đốm sáng trắng tinh ở góc trên
-        ctx.beginPath();
-        ctx.arc(pupilX - (rx * 0.036), pupilY - (rx * 0.04), rx * 0.049, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-
-        // Điểm phản quang phụ nhỏ li ti ở góc dưới
-        ctx.beginPath();
-        ctx.arc(pupilX + (rx * 0.04), pupilY + (rx * 0.04), rx * 0.02, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-        ctx.fill();
-
-        // Mí mắt sụp xuống nửa mắt cho cảm xúc chán nản 😒
-        if (this.currentEmotion === "unamused") {
-          ctx.fillStyle = "rgba(235, 225, 245, 0.95)";
-          ctx.beginPath();
-          ctx.rect(eyeX - outerEyeW - 2, eyeY - outerEyeH - 2, outerEyeW * 2 + 4, outerEyeH + 2);
-          ctx.fill();
-          ctx.strokeStyle = "#1e1e2d";
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(eyeX - outerEyeW, eyeY);
-          ctx.lineTo(eyeX + outerEyeW, eyeY + 1);
-          ctx.stroke();
-        }
-
-        ctx.restore();
-      }
-    });
-
-    // 7. DÒNG NƯỚC MẮT CHẢY KHI KHÓC (Khi bị kéo hoặc 5 giây sau khi kéo)
-    if (isCrying) {
-      const tearTime = now * 0.015;
-      [-1, 1].forEach((dir) => {
-        const tearSourceX = dir * (eyeSpacing + rx * 0.14) + px;
-        const tearSourceY = eyeY + 2;
-
-        ctx.save();
-        // Dòng nước mắt uốn lượn anime chảy dài xuống
-        ctx.beginPath();
-        ctx.moveTo(tearSourceX, tearSourceY);
-        ctx.bezierCurveTo(
-          tearSourceX + dir * (rx * 0.12) + Math.sin(tearTime * 1.5) * 3, tearSourceY + ry * 0.35,
-          tearSourceX + dir * (rx * 0.18) + Math.cos(tearTime * 1.2) * 4, tearSourceY + ry * 0.7,
-          tearSourceX + dir * (rx * 0.14), ry * 0.95
-        );
-        ctx.lineWidth = rx * 0.085;
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
-        ctx.lineCap = "round";
-        ctx.stroke();
-
-        // Vạch phản quang trắng sáng giữa dòng nước mắt
-        ctx.lineWidth = rx * 0.035;
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-        ctx.stroke();
-
-        // Giọt lệ to tròn đọng ở khóe mắt
-        ctx.beginPath();
-        ctx.arc(tearSourceX, tearSourceY, rx * 0.065, 0, Math.PI * 2);
-        ctx.fillStyle = "#38bdf8";
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(tearSourceX - 1.5, tearSourceY - 1.5, rx * 0.025, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-        ctx.restore();
-      });
-    }
-
-    // 8. MIỆNG CƯỜI CONG NHỎ XINH ◡ HOẶC MẾU MÁO KHÓC / NHAI NHÓP NHÉP
-    const mouthX = px * 0.45;
-    const mouthY = rx * 0.36 + py * 0.45;
-
-    if (isCrying) {
-      // Miệng mếu máo khóc ròng ︵
-      const cryW = rx * 0.18;
-      const cryH = 9 + Math.sin(now * 0.025) * 3;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(mouthX - cryW, mouthY + cryH * 0.5);
-      ctx.quadraticCurveTo(mouthX, mouthY - cryH * 0.8, mouthX + cryW, mouthY + cryH * 0.5);
-      ctx.quadraticCurveTo(mouthX, mouthY + cryH * 0.2, mouthX - cryW, mouthY + cryH * 0.5);
-      ctx.fillStyle = "#2c0b14";
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.stroke();
-
-      ctx.clip();
-      ctx.fillStyle = "#fb7185";
-      ctx.beginPath();
-      ctx.arc(mouthX, mouthY + cryH * 0.5, cryW * 0.65, Math.PI, 0);
-      ctx.fill();
-      ctx.restore();
-    } else if (this.isEating) {
-      // Miệng nhóp nhép ăn bánh
-      const openH = Math.max(5, this.chewProgress * 22);
-      const openW = Math.max(10, rx * 0.18 - this.chewProgress * 3);
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.25, openW, openH, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#2c0b14";
-      ctx.fill();
-      ctx.clip();
-
-      ctx.fillStyle = "#fb7185";
-      ctx.beginPath();
-      ctx.arc(mouthX, mouthY + openH * 0.25 + openH * 0.65, openW * 0.85, Math.PI, 0);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.25, openW, openH, 0, 0, Math.PI * 2);
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.stroke();
-    } else if (this.currentEmotion === "happy") {
-      // Miệng cười to vui sướng 😄
-      const openW = rx * 0.19;
-      const openH = rx * 0.14;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(mouthX, mouthY - 3, openW, 0, Math.PI);
-      ctx.fillStyle = "#4c0519";
-      ctx.fill();
-      ctx.clip();
-      ctx.beginPath();
-      ctx.arc(mouthX, mouthY + openH * 0.35, openW * 0.85, Math.PI, 0);
-      ctx.fillStyle = "#fb7185";
-      ctx.fill();
-      ctx.restore();
-      ctx.beginPath();
-      ctx.arc(mouthX, mouthY - 3, openW, 0, Math.PI);
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.stroke();
-    } else if (this.currentEmotion === "love") {
-      // Miệng chúm chím hình số 3 cực yêu :3 😍
-      ctx.beginPath();
-      ctx.arc(mouthX - rx * 0.055, mouthY, rx * 0.065, 0, Math.PI * 0.95);
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.lineCap = "round";
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(mouthX + rx * 0.055, mouthY, rx * 0.065, Math.PI * 0.05, Math.PI);
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.lineCap = "round";
-      ctx.stroke();
-    } else if (this.currentEmotion === "nerd") {
-      // Miệng giáo sư AI mỉm cười + 2 răng thỏ thông thái 🤓
-      const mOpenW = rx * 0.12;
-      ctx.beginPath();
-      ctx.arc(mouthX, mouthY - 3, mOpenW, 0.1 * Math.PI, 0.9 * Math.PI);
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.lineCap = "round";
-      ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.lineWidth = 1.2;
-      ctx.fillRect(mouthX - 4.5, mouthY + 1.5, 4, 4.5);
-      ctx.strokeRect(mouthX - 4.5, mouthY + 1.5, 4, 4.5);
-      ctx.fillRect(mouthX + 0.5, mouthY + 1.5, 4, 4.5);
-      ctx.strokeRect(mouthX + 0.5, mouthY + 1.5, 4, 4.5);
-    } else if (this.currentEmotion === "shocked") {
-      // Miệng há hốc hoang mang lo lắng 😧
-      const shockW = rx * 0.105;
-      const shockH = rx * 0.145;
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + 3, shockW, shockH, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#3b0712";
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.stroke();
-      ctx.clip();
-      ctx.fillStyle = "#f43f5e";
-      ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + 3 + shockH * 0.6, shockW * 0.8, shockH * 0.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    } else if (this.currentEmotion === "lie") {
-      // Miệng gợn sóng bối rối nói dối 🤥
-      ctx.beginPath();
-      ctx.moveTo(mouthX - rx * 0.10, mouthY + 2);
-      ctx.bezierCurveTo(mouthX - rx * 0.04, mouthY - 3, mouthX + rx * 0.04, mouthY + 6, mouthX + rx * 0.10, mouthY + 1);
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.lineCap = "round";
-      ctx.stroke();
-    } else if (this.currentEmotion === "sleepy") {
-      // Miệng ngủ say ngáy khò khò 😪
-      ctx.beginPath();
-      ctx.ellipse(mouthX - 2, mouthY + 2, rx * 0.05, rx * 0.06, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#2c0b14";
-      ctx.fill();
-      ctx.lineWidth = 1.8;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.stroke();
-    } else if (this.currentEmotion === "unamused") {
-      // Miệng liếc chán nản thẳng tuột nghiêng 😒
-      ctx.beginPath();
-      ctx.moveTo(mouthX - rx * 0.11, mouthY + 1);
-      ctx.lineTo(mouthX + rx * 0.11, mouthY - 3);
-      ctx.lineWidth = 2.6;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.lineCap = "round";
-      ctx.stroke();
-    } else if (this.currentEmotion === "rolling") {
-      // Miệng đảo mắt bất lực mím nhẹ 🙄
-      ctx.beginPath();
-      ctx.moveTo(mouthX - rx * 0.09, mouthY);
-      ctx.lineTo(mouthX + rx * 0.09, mouthY);
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.lineCap = "round";
-      ctx.stroke();
-    } else if (pullDist < 7) {
-      // Đường cong lưỡi liềm mỉm cười nhỏ xinh
-      ctx.beginPath();
-      ctx.arc(mouthX, mouthY - 4, rx * 0.103, Math.PI * 0.22, Math.PI * 0.78);
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.lineCap = "round";
-      ctx.stroke();
+    // Bóng đèn tròn ở giữa
+    const bulbGrad = ctx.createRadialGradient(-bulbR * 0.25, bulbY - bulbR * 0.25, 1, 0, bulbY, bulbR);
+    if (li > 0.05) {
+      bulbGrad.addColorStop(0, "#ffffff");
+      bulbGrad.addColorStop(0.65, `rgba(254, 249, 195, ${0.5 + 0.5 * li})`);
+      bulbGrad.addColorStop(1, `rgba(250, 204, 21, ${0.35 + 0.65 * li})`);
     } else {
-      // Miệng mở chữ O khi kéo
-      const openH = Math.min(6 + pullDist * 0.35, 24);
-      const openW = Math.max(10, rx * 0.18 - pullDist * 0.05);
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.25, openW, openH, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#2c0b14";
-      ctx.fill();
-      ctx.clip();
-
-      ctx.fillStyle = "#fb7185";
-      ctx.beginPath();
-      ctx.arc(mouthX, mouthY + openH * 0.25 + openH * 0.65, openW * 0.85, Math.PI, 0);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.25, openW, openH, 0, 0, Math.PI * 2);
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.stroke();
+      bulbGrad.addColorStop(0, "#64748b");
+      bulbGrad.addColorStop(0.7, "#475569");
+      bulbGrad.addColorStop(1, "#334155");
     }
+    ctx.fillStyle = bulbGrad;
+    ctx.beginPath();
+    ctx.arc(0, bulbY, bulbR, 0, Math.PI * 2);
+    ctx.fill();
 
-    // 9. VẼ PHỤ KIỆN KÍNH: Kính cận mọt sách 🤓 hoặc Kính đen ngầu 😎
-    if (this.glasses === "nerd" || this.currentEmotion === "nerd") {
-      const rimR = rx * 0.22;
-      const frameY = eyeY;
-      ctx.save();
+    // Đôi mắt trên bóng đèn nhìn theo con trỏ
+    this.drawBulbEyes(ctx, 0, bulbY, bulbR);
 
-      [-1, 1].forEach((dir) => {
-        const gx = dir * eyeSpacing + px;
-        ctx.beginPath();
-        ctx.arc(gx, frameY, rimR, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-        ctx.fill();
-        ctx.lineWidth = 3.6;
-        ctx.strokeStyle = "#27272a";
-        ctx.stroke();
+    // Chụp đèn (Vỏ ngoài hình vòm)
+    const shadeGrad = ctx.createLinearGradient(-shadeRx, -shadeRy, shadeRx, 18 * s);
+    shadeGrad.addColorStop(0, "#2f3545");
+    shadeGrad.addColorStop(0.45, "#1b1f2a");
+    shadeGrad.addColorStop(1, "#0f1219");
+    ctx.fillStyle = shadeGrad;
+    ctx.beginPath();
+    ctx.arc(0, 14 * s, shadeRx, Math.PI, 0, false);
+    ctx.quadraticCurveTo(0, 2 * s, -shadeRx, 14 * s);
+    ctx.closePath();
+    ctx.fill();
 
-        ctx.beginPath();
-        ctx.arc(gx, frameY, rimR - 2.5, 0, Math.PI * 2);
-        ctx.lineWidth = 1.2;
-        ctx.strokeStyle = "rgba(234, 179, 8, 0.85)";
-        ctx.stroke();
+    // Đường sáng phản chiếu trên chụp đèn
+    ctx.beginPath();
+    ctx.arc(0, 14 * s, shadeRx * 0.82, Math.PI * 1.15, Math.PI * 1.65, false);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = 2.4 * s;
+    ctx.lineCap = "round";
+    ctx.stroke();
 
-        // Vệt lóa kính tri thức
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(gx, frameY, rimR - 3, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.beginPath();
-        ctx.moveTo(gx - rimR, frameY - rimR * 0.2);
-        ctx.lineTo(gx + rimR * 0.4, frameY - rimR);
-        ctx.lineTo(gx + rimR * 0.8, frameY - rimR);
-        ctx.lineTo(gx - rimR * 0.6, frameY + rimR * 0.4);
-        ctx.closePath();
-        ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
-        ctx.fill();
-        ctx.restore();
-      });
+    // Viền vàng ở miệng chụp đèn
+    ctx.beginPath();
+    ctx.ellipse(0, 14 * s, shadeRx, 14 * s, 0, 0, Math.PI);
+    ctx.strokeStyle = "#eab308";
+    ctx.lineWidth = 2.2 * s;
+    ctx.stroke();
 
-      // Cầu kính ở giữa
-      ctx.beginPath();
-      ctx.arc(px, frameY - 4, eyeSpacing * 0.5, Math.PI * 1.2, Math.PI * 1.8);
-      ctx.lineWidth = 3.6;
-      ctx.strokeStyle = "#27272a";
-      ctx.stroke();
+    // Ốc vàng trên chụp đèn (khớp đầu đèn)
+    const headScrewLocalX = shadeRx * 0.56;
+    const headScrewLocalY = -12 * s;
+    drawGoldJoint(
+      headScrewLocalX,
+      headScrewLocalY,
+      6.5 * s,
+      false,
+      this.hoveredJoint === "head" || this.activeJoint === "head"
+    );
 
-      // Càng kính hai bên
-      [-1, 1].forEach((dir) => {
-        const gx = dir * (eyeSpacing + rimR) + px;
-        ctx.beginPath();
-        ctx.moveTo(gx, frameY - 2);
-        ctx.lineTo(gx + dir * (rx * 0.24), frameY - 5);
-        ctx.lineWidth = 3.4;
-        ctx.strokeStyle = "#27272a";
-        ctx.stroke();
-      });
+    ctx.restore();
 
-      ctx.restore();
-    } else if (this.glasses === "sun" || this.currentEmotion === "cool") {
-      ctx.save();
-      const sunW = rx * 0.32;
-      const sunH = rx * 0.25;
-      const frameY = eyeY - 2;
+    // Vẽ khớp chân đế & khớp khuỷu tay (sau khi vẽ thân để nổi bật)
+    drawGoldJoint(baseJointX, baseJointY, 8.5 * s, false, this.hoveredJoint === "base" || this.activeJoint === "base");
+    drawGoldJoint(elbowX, elbowY, 9.5 * s, true, this.hoveredJoint === "elbow" || this.activeJoint === "elbow");
 
-      [-1, 1].forEach((dir) => {
-        const gx = dir * (eyeSpacing * 1.05) + px;
-        ctx.save();
-        ctx.translate(gx, frameY);
-        ctx.rotate(dir * 0.05);
+    // Cập nhật vùng tương tác của 3 khớp (theo thứ tự ưu tiên)
+    const headJointScreenX = headCenterX + headScrewLocalX * Math.cos(headTilt) - headScrewLocalY * Math.sin(headTilt);
+    const headJointScreenY = headCenterY + headScrewLocalX * Math.sin(headTilt) + headScrewLocalY * Math.cos(headTilt);
+    this.jointHitBoxes = [
+      { name: "base", x: baseJointX, y: baseJointY, r: 18 * s },
+      { name: "elbow", x: elbowX, y: elbowY, r: 20 * s },
+      { name: "head", x: headJointScreenX, y: headJointScreenY, r: 20 * s }
+    ];
 
-        ctx.beginPath();
-        ctx.moveTo(-sunW * 0.5, -sunH * 0.45);
-        ctx.lineTo(sunW * 0.5, -sunH * 0.45);
-        ctx.bezierCurveTo(sunW * 0.55, sunH * 0.4, sunW * 0.25, sunH * 0.6, 0, sunH * 0.55);
-        ctx.bezierCurveTo(-sunW * 0.25, sunH * 0.6, -sunW * 0.55, sunH * 0.4, -sunW * 0.5, -sunH * 0.45);
-        ctx.closePath();
+    // 5. SỢI DÂY GIẬT SÁNG TỐI (CHỈ CÓ SỢI DÂY, KHÔNG CÓ NHÃN CHỮ)
+    const anchorX = headCenterX - Math.sin(headTilt) * (bulbY + bulbR * 0.85);
+    const anchorY = headCenterY + Math.cos(headTilt) * (bulbY + bulbR * 0.85);
+    const cordLen = 68 * s + this.cordPullY;
+    const weightX = anchorX + Math.sin(this.cordAngle) * cordLen;
+    const weightY = anchorY + Math.cos(this.cordAngle) * cordLen;
 
-        const darkGrad = ctx.createLinearGradient(0, -sunH * 0.5, 0, sunH * 0.6);
-        darkGrad.addColorStop(0, "#27272a");
-        darkGrad.addColorStop(0.5, "#18181b");
-        darkGrad.addColorStop(1, "#09090b");
-        ctx.fillStyle = darkGrad;
-        ctx.fill();
+    // Sợi dây
+    ctx.beginPath();
+    ctx.moveTo(anchorX, anchorY);
+    ctx.lineTo(weightX, weightY);
+    ctx.strokeStyle = li > 0.2 ? "#fde047" : "#94a3b8";
+    ctx.lineWidth = (this.isHoveringCord ? 2.4 : 1.8) * s;
+    ctx.stroke();
 
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = "#09090b";
-        ctx.stroke();
+    // Vòng gợn sóng quanh quả nặng
+    ctx.beginPath();
+    ctx.arc(weightX, weightY + 6 * s, 14 * s, 0, Math.PI * 2);
+    ctx.strokeStyle = li > 0.2 ? "rgba(253, 224, 71, 0.22)" : "rgba(148, 163, 184, 0.16)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
-        // Vệt bóng phản quang chéo sáng loáng
-        ctx.save();
-        ctx.clip();
-        ctx.beginPath();
-        ctx.moveTo(-sunW * 0.8, -sunH);
-        ctx.lineTo(sunW * 0.2, -sunH);
-        ctx.lineTo(-sunW * 0.2, sunH);
-        ctx.lineTo(-sunW * 1.2, sunH);
-        ctx.closePath();
-        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-        ctx.fill();
-        ctx.restore();
+    // Quả nặng giọt nước màu vàng
+    const dropGrad = ctx.createRadialGradient(weightX - 2 * s, weightY + 3 * s, 1, weightX, weightY + 6 * s, 9 * s);
+    dropGrad.addColorStop(0, "#fef08a");
+    dropGrad.addColorStop(0.55, "#f59e0b");
+    dropGrad.addColorStop(1, "#92400e");
+    ctx.fillStyle = dropGrad;
+    ctx.beginPath();
+    ctx.ellipse(weightX, weightY + 6 * s, 5.5 * s, 8.5 * s, this.cordAngle, 0, Math.PI * 2);
+    ctx.fill();
 
-        ctx.restore();
-      });
+    // Vùng click/kéo cho sợi dây
+    this.cordHitBox = {
+      minX: Math.min(anchorX, weightX) - 18 * s,
+      maxX: Math.max(anchorX, weightX) + 18 * s,
+      minY: anchorY - 4,
+      maxY: weightY + 24 * s
+    };
 
-      // Cầu kính ngang
-      ctx.beginPath();
-      ctx.moveTo(-eyeSpacing * 0.45 + px, frameY - sunH * 0.3);
-      ctx.lineTo(eyeSpacing * 0.45 + px, frameY - sunH * 0.3);
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = "#18181b";
-      ctx.lineCap = "round";
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    // 9.1 MŨI DÀI PINOCCHIO (🤥)
-    if (this.currentEmotion === "lie") {
-      const noseStartX = px * 0.45;
-      const noseStartY = eyeY + rx * 0.12;
-      const noseLength = rx * 0.82;
-      const noseH = rx * 0.095;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(noseStartX, noseStartY - noseH * 0.45);
-      ctx.lineTo(noseStartX + noseLength, noseStartY - noseH * 0.25);
-      ctx.arc(noseStartX + noseLength, noseStartY, noseH * 0.42, -Math.PI * 0.5, Math.PI * 0.5);
-      ctx.lineTo(noseStartX, noseStartY + noseH * 0.45);
-      ctx.closePath();
-
-      const woodGrad = ctx.createLinearGradient(noseStartX, 0, noseStartX + noseLength, 0);
-      woodGrad.addColorStop(0, "#fed7aa");
-      woodGrad.addColorStop(0.5, "#fdba74");
-      woodGrad.addColorStop(1, "#fb923c");
-      ctx.fillStyle = woodGrad;
-      ctx.fill();
-      ctx.lineWidth = 2.0;
-      ctx.strokeStyle = "#c2410c";
-      ctx.stroke();
-
-      // Đốm hồng chóp mũi
-      ctx.beginPath();
-      ctx.arc(noseStartX + noseLength - 1, noseStartY, noseH * 0.32, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(244, 63, 94, 0.5)";
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 9.2 BÓNG NƯỚC MŨI NGỦ GẬT ANIME (😪)
-    if (this.currentEmotion === "sleepy") {
-      const bubblePulse = Math.sin(now * 0.004);
-      const bubbleR = rx * (0.16 + bubblePulse * 0.07);
-      const bubbleX = mouthX + rx * 0.13;
-      const bubbleY = eyeY + rx * 0.17;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(bubbleX, bubbleY, Math.max(3, bubbleR), 0, Math.PI * 2);
-      const bGrad = ctx.createRadialGradient(
-        bubbleX - bubbleR * 0.3,
-        bubbleY - bubbleR * 0.3,
-        1,
-        bubbleX,
-        bubbleY,
-        bubbleR
-      );
-      bGrad.addColorStop(0, "rgba(224, 242, 254, 0.95)");
-      bGrad.addColorStop(0.5, "rgba(56, 189, 248, 0.65)");
-      bGrad.addColorStop(1, "rgba(2, 132, 199, 0.8)");
-      ctx.fillStyle = bGrad;
-      ctx.fill();
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = "rgba(186, 230, 253, 0.9)";
-      ctx.stroke();
-
-      // Vệt sáng lóa bong bóng
-      ctx.beginPath();
-      ctx.arc(
-        bubbleX - bubbleR * 0.35,
-        bubbleY - bubbleR * 0.35,
-        Math.max(1, bubbleR * 0.28),
-        0,
-        Math.PI * 2
-      );
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
-
-      // Chữ Zzz bay lơ lửng
-      const zProgress = (now * 0.0012) % 1;
-      ctx.font = 'bold 13px "Plus Jakarta Sans", sans-serif';
-      ctx.fillStyle = `rgba(59, 130, 246, ${Math.max(0, 1 - zProgress)})`;
-      ctx.fillText("Zzz", bubbleX + bubbleR + 4, bubbleY - zProgress * 22);
-      ctx.restore();
-    }
-
-    // 10. VẼ PHỤ KIỆN NÓN: Nón cao bồi 🤠 hoặc Nón lưỡi trai 🧢
-    if (this.hat === "cowboy") {
-      ctx.save();
-      const hatY = -ry + rx * 0.05 + py * 0.3;
-      ctx.translate(px * 0.3, hatY);
-
-      // Vành nón cao bồi uốn lượn cong 2 bên
-      const brimW = rx * 1.35;
-      const brimH = rx * 0.26;
-      ctx.beginPath();
-      ctx.moveTo(-brimW * 0.5, 0);
-      ctx.bezierCurveTo(-brimW * 0.35, -brimH * 0.8, brimW * 0.35, -brimH * 0.8, brimW * 0.5, 0);
-      ctx.bezierCurveTo(brimW * 0.4, brimH * 0.6, -brimW * 0.4, brimH * 0.6, -brimW * 0.5, 0);
-      ctx.closePath();
-
-      const brimGrad = ctx.createLinearGradient(0, -brimH, 0, brimH);
-      brimGrad.addColorStop(0, "#b45309");
-      brimGrad.addColorStop(0.5, "#92400e");
-      brimGrad.addColorStop(1, "#78350f");
-      ctx.fillStyle = brimGrad;
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = "#451a03";
-      ctx.stroke();
-
-      // Chóp nón cao bồi có rãnh khuyết ở giữa
-      const crownW = rx * 0.68;
-      const crownH = rx * 0.55;
-      ctx.beginPath();
-      ctx.moveTo(-crownW * 0.45, -brimH * 0.3);
-      ctx.bezierCurveTo(-crownW * 0.5, -crownH * 0.8, -crownW * 0.25, -crownH * 1.05, 0, -crownH * 0.88);
-      ctx.bezierCurveTo(crownW * 0.25, -crownH * 1.05, crownW * 0.5, -crownH * 0.8, crownW * 0.45, -brimH * 0.3);
-      ctx.closePath();
-
-      const crownGrad = ctx.createLinearGradient(0, -crownH, 0, 0);
-      crownGrad.addColorStop(0, "#d97706");
-      crownGrad.addColorStop(0.6, "#b45309");
-      crownGrad.addColorStop(1, "#78350f");
-      ctx.fillStyle = crownGrad;
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = "#451a03";
-      ctx.stroke();
-
-      // Đai da sẫm quấn quanh chóp
-      ctx.beginPath();
-      ctx.moveTo(-crownW * 0.46, -brimH * 0.3);
-      ctx.lineTo(crownW * 0.46, -brimH * 0.3);
-      ctx.lineTo(crownW * 0.44, -brimH * 0.3 - 7);
-      ctx.lineTo(-crownW * 0.44, -brimH * 0.3 - 7);
-      ctx.closePath();
-      ctx.fillStyle = "#292524";
-      ctx.fill();
-
-      // Ngôi sao nhỏ
-      ctx.beginPath();
-      ctx.arc(0, -brimH * 0.3 - 3.5, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = "#fbbf24";
-      ctx.fill();
-
-      ctx.restore();
-    } else if (this.hat === "cap") {
-      ctx.save();
-      const capY = -ry + rx * 0.12 + py * 0.3;
-      ctx.translate(px * 0.3, capY);
-
-      // Chóp nón tròn ôm sát đầu (Dome)
-      const domeW = rx * 0.82;
-      const domeH = rx * 0.46;
-      ctx.beginPath();
-      ctx.moveTo(-domeW * 0.5, 0);
-      ctx.bezierCurveTo(-domeW * 0.55, -domeH * 1.1, domeW * 0.55, -domeH * 1.1, domeW * 0.5, 0);
-      ctx.closePath();
-
-      const capGrad = ctx.createLinearGradient(0, -domeH, 0, 0);
-      capGrad.addColorStop(0, "#60a5fa");
-      capGrad.addColorStop(0.5, "#3b82f6");
-      capGrad.addColorStop(1, "#1d4ed8");
-      ctx.fillStyle = capGrad;
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = "#1e3a8a";
-      ctx.stroke();
-
-      // Đường chỉ may giữa nón
-      ctx.beginPath();
-      ctx.moveTo(0, -domeH * 0.95);
-      ctx.lineTo(0, 0);
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.4)";
-      ctx.stroke();
-
-      // Núm tròn trên đỉnh nón (Button)
-      ctx.beginPath();
-      ctx.arc(0, -domeH * 0.96, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = "#fbbf24";
-      ctx.fill();
-
-      // Vành lưỡi trai cong vươn ra đằng trước
-      const visorW = rx * 0.96;
-      const visorH = rx * 0.18;
-      ctx.beginPath();
-      ctx.moveTo(-visorW * 0.48, 0);
-      ctx.bezierCurveTo(-visorW * 0.25, visorH * 1.3, visorW * 0.25, visorH * 1.3, visorW * 0.48, 0);
-      ctx.bezierCurveTo(visorW * 0.2, visorH * 0.5, -visorW * 0.2, visorH * 0.5, -visorW * 0.48, 0);
-      ctx.closePath();
-
-      const visorGrad = ctx.createLinearGradient(0, 0, 0, visorH);
-      visorGrad.addColorStop(0, "#2563eb");
-      visorGrad.addColorStop(1, "#1e40af");
-      ctx.fillStyle = visorGrad;
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = "#1e3a8a";
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    ctx.restore(); // Kết thúc biến dạng cục bộ
-
-    // 11. VỤN BÁNH / TRÁI TIM BAY KHI ĂN
-    if (this.crumbs && this.crumbs.length > 0) {
-      this.crumbs.forEach((c) => {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, c.life);
-        ctx.fillStyle = c.col;
-        ctx.translate(c.x, c.y);
-        ctx.scale(c.scale, c.scale);
-        if (c.isHeart) {
-          ctx.beginPath();
-          ctx.arc(-2.2, -2, 2.5, Math.PI, 0);
-          ctx.arc(2.2, -2, 2.5, Math.PI, 0);
-          ctx.lineTo(0, 4.5);
-          ctx.closePath();
-          ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, c.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      });
-    }
-
-    // 12. HIỆU ỨNG VỤ NỔ KHI ĂN QUÁ 5 LẦN (💥 BÙÙÙM!)
-    if (this.explosionParticles && this.explosionParticles.length > 0) {
-      this.explosionParticles.forEach((p) => {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.color;
-        ctx.translate(p.x, p.y);
-        if (p.isStar) {
-          const r = p.r * 1.3;
-          ctx.beginPath();
-          for (let i = 0; i < 5; i++) {
-            ctx.lineTo(
-              Math.cos(((18 + i * 72) * Math.PI) / 180) * r,
-              -Math.sin(((18 + i * 72) * Math.PI) / 180) * r
-            );
-            ctx.lineTo(
-              Math.cos(((54 + i * 72) * Math.PI) / 180) * (r * 0.45),
-              -Math.sin(((54 + i * 72) * Math.PI) / 180) * (r * 0.45)
-            );
-          }
-          ctx.closePath();
-          ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      });
-
-      // Vòng sóng xung kích (Shockwave) & Chữ BÙM
-      if (this.isExploding) {
-        const timeSinceExp = now - this.explosionTime;
-        if (timeSinceExp < 750) {
-          const waveProgress = timeSinceExp / 750;
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(cx, cy, waveProgress * (this.width * 0.65), 0, Math.PI * 2);
-          ctx.lineWidth = 6 * (1 - waveProgress);
-          ctx.strokeStyle = `rgba(244, 63, 94, ${0.85 * (1 - waveProgress)})`;
-          ctx.stroke();
-
-          // Chữ comic 💥 BÙÙÙM!
-          const textScale = Math.sin(Math.min(1, waveProgress * 2.5) * Math.PI * 0.5);
-          ctx.font = `900 ${Math.round(28 * textScale)}px "Plus Jakarta Sans", sans-serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillStyle = "#ffed4a";
-          ctx.strokeStyle = "#e11d48";
-          ctx.lineWidth = 4;
-          ctx.strokeText("💥 BÙÙÙM!", cx, cy - 10);
-          ctx.fillText("💥 BÙÙÙM!", cx, cy - 10);
-          ctx.restore();
-        }
-      }
-    }
-
-    ctx.restore(); // Khôi phục ma trận gốc
+    ctx.restore();
   }
 
   loop() {
     this.update();
     this.draw();
     this.rafId = requestAnimationFrame(this.loop);
+  }
+}
+
+class AIFaceTracker extends InteractiveLampTracker {
+  constructor(canvas) {
+    super(canvas, {
+      transparentBg: true,
+      shiftLeftForDock: false,
+      statusId: "aiFaceStatusText",
+      defaultWidth: 320,
+      defaultHeight: 310
+    });
+  }
+}
+
+class MochiSyllabusTracker extends InteractiveLampTracker {
+  constructor(canvas) {
+    super(canvas, {
+      transparentBg: true,
+      shiftLeftForDock: false,
+      statusId: "mochiStatusText",
+      defaultWidth: 380,
+      defaultHeight: 330
+    });
   }
 }
 
@@ -2666,540 +2004,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-/* =========================================================================
-   Interactive Bé Mochi Mascot Tracker (Transparent, Spring Physics, Gaze Eyes)
-   ========================================================================= */
-class MochiSyllabusTracker {
-  constructor(canvas) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
-    this.statusEl = document.getElementById("mochiStatusText");
-
-    this.width = 210;
-    this.height = 200;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    // Elastic spring physics
-    this.dispX = 0;
-    this.dispY = 0;
-    this.velX = 0;
-    this.velY = 0;
-
-    // Mouse / Touch drag
-    this.isDragging = false;
-    this.dragStartX = 0;
-    this.dragStartY = 0;
-    this.currentDragX = 0;
-    this.currentDragY = 0;
-
-    // Eye gaze tracking
-    this.targetGazeX = 0;
-    this.targetGazeY = 0;
-    this.gazeX = 0;
-    this.gazeY = 0;
-    this.lastMouseMoveTime = Date.now();
-
-    // Natural idle shifts
-    this.idleTargetX = 0;
-    this.idleTargetY = 0;
-    this.nextIdleShift = 0;
-
-    // Natural blinking
-    this.blinkProgress = 0;
-    this.isBlinking = false;
-    this.nextBlinkTime = Date.now() + 2500;
-    this.blinkStartTime = 0;
-
-    // Đỏ 2 má khi kéo (kéo sẽ đỏ trong 5 giây rồi hết)
-    this.blushUntil = 0;
-
-    // Trạng thái khóc (khóc khi kéo và 5 giây sau khi kéo)
-    this.cryUntil = 0;
-    this.wasCrying = false;
-
-    // Phụ kiện thời trang hoặc Cảm xúc nhân vật: "normal", "happy", "love", "cool", "playful"
-    this.currentEmotion = "normal";
-    this.glasses = "none";
-    this.hat = "none";
-
-    // Trạng thái cho ăn bánh Mochi trắng & phóng to (to lên mỗi lần ăn, quá 5 lần thì nổ)
-    this.feedCount = 0;
-    this.growthScale = 1.0;
-    this.targetGrowthScale = 1.0;
-    this.isExploding = false;
-    this.explosionTime = 0;
-    this.explosionParticles = [];
-
-    // Màu sắc Mochi đổi dần dần theo bánh vừa ăn (Smooth Color Morphing)
-    this.currentPalette = JSON.parse(JSON.stringify(MOCHI_PALETTES.white));
-    this.targetPalette = MOCHI_PALETTES.white;
-    this.currentFlavor = "white";
-
-    // Trạng thái ăn bánh và nhai nhồm nhoàm
-    this.isEating = false;
-    this.eatingStart = 0;
-    this.chewProgress = 0;
-    this.crumbs = [];
-
-    this.statusTimer = null;
-    this.rafId = null;
-
-    this.onWindowMouseMove = this.onWindowMouseMove.bind(this);
-    this.onMouseDown = this.onMouseDown.bind(this);
-    this.onWindowMouseMoveDrag = this.onWindowMouseMoveDrag.bind(this);
-    this.onWindowMouseUp = this.onWindowMouseUp.bind(this);
-    this.onTouchStart = this.onTouchStart.bind(this);
-    this.onTouchMove = this.onTouchMove.bind(this);
-    this.onTouchEnd = this.onTouchEnd.bind(this);
-    this.onResize = this.onResize.bind(this);
-    this.loop = this.loop.bind(this);
-
-    this.init();
-  }
-
-  init() {
-    this.bindEvents();
-    this.resize();
-    this.rafId = requestAnimationFrame(this.loop);
-  }
-
-  bindEvents() {
-    window.addEventListener("mousemove", this.onWindowMouseMove, { passive: true });
-    window.addEventListener("resize", this.onResize, { passive: true });
-
-    this.canvas.addEventListener("mousedown", this.onMouseDown);
-    window.addEventListener("mousemove", this.onWindowMouseMoveDrag);
-    window.addEventListener("mouseup", this.onWindowMouseUp);
-
-    this.canvas.addEventListener("touchstart", this.onTouchStart, { passive: false });
-    window.addEventListener("touchmove", this.onTouchMove, { passive: false });
-    window.addEventListener("touchend", this.onTouchEnd);
-    window.addEventListener("touchcancel", this.onTouchEnd);
-  }
-
-  unbindEvents() {
-    window.removeEventListener("mousemove", this.onWindowMouseMove);
-    window.removeEventListener("resize", this.onResize);
-
-    this.canvas.removeEventListener("mousedown", this.onMouseDown);
-    window.removeEventListener("mousemove", this.onWindowMouseMoveDrag);
-    window.removeEventListener("mouseup", this.onWindowMouseUp);
-
-    this.canvas.removeEventListener("touchstart", this.onTouchStart);
-    window.removeEventListener("touchmove", this.onTouchMove);
-    window.removeEventListener("touchend", this.onTouchEnd);
-    window.removeEventListener("touchcancel", this.onTouchEnd);
-  }
-
-  destroy() {
-    if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
-    if (this.statusTimer) {
-      clearTimeout(this.statusTimer);
-      this.statusTimer = null;
-    }
-    this.unbindEvents();
-  }
-
-  onResize() {
-    this.resize();
-  }
-
-  resize() {
-    const rect = this.canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    this.width = rect.width;
-    this.height = rect.height;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(this.width * this.dpr);
-    this.canvas.height = Math.round(this.height * this.dpr);
-  }
-
-  onWindowMouseMove(e) {
-    if (this.isDragging) return;
-    this.lastMouseMoveTime = Date.now();
-    const rect = this.canvas.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-
-    this.targetGazeX = Math.max(-1, Math.min(1, (e.clientX - centerX) / 240));
-    this.targetGazeY = Math.max(-1, Math.min(1, (e.clientY - centerY) / 180));
-  }
-
-  onMouseDown(e) {
-    if (e.button !== 0) return;
-    this.startDrag(e.clientX, e.clientY);
-  }
-
-  onWindowMouseMoveDrag(e) {
-    if (!this.isDragging) return;
-    this.currentDragX = e.clientX;
-    this.currentDragY = e.clientY;
-  }
-
-  onWindowMouseUp() {
-    if (!this.isDragging) return;
-    this.endDrag();
-  }
-
-  onTouchStart(e) {
-    if (e.touches.length > 0) {
-      e.preventDefault();
-      const touch = e.touches[0];
-      this.startDrag(touch.clientX, touch.clientY);
-    }
-  }
-
-  onTouchMove(e) {
-    if (!this.isDragging) return;
-    if (e.touches.length > 0) {
-      e.preventDefault();
-      const touch = e.touches[0];
-      this.currentDragX = touch.clientX;
-      this.currentDragY = touch.clientY;
-    }
-  }
-
-  onTouchEnd() {
-    if (!this.isDragging) return;
-    this.endDrag();
-  }
-
-  startDrag(clientX, clientY) {
-    this.isDragging = true;
-    this.dragStartX = clientX;
-    this.dragStartY = clientY;
-    this.currentDragX = clientX;
-    this.currentDragY = clientY;
-    this.blushUntil = Date.now() + 5000;
-    this.canvas.classList.add("is-dragging");
-    this.setStatus("Bé Mochi dẻo quánh nè! 😋");
-  }
-
-  endDrag() {
-    this.isDragging = false;
-    this.blushUntil = Math.max(this.blushUntil, Date.now() + 5000);
-    this.canvas.classList.remove("is-dragging");
-    if (navigator.vibrate) {
-      try { navigator.vibrate(20); } catch (_) {}
-    }
-    this.setStatus("Nảy tưng tưng luôn! 💖", 1500);
-  }
-
-  setStatus(text, duration = 0) {
-    if (!this.statusEl) return;
-    if (this.statusTimer) {
-      clearTimeout(this.statusTimer);
-      this.statusTimer = null;
-    }
-    this.statusEl.textContent = text;
-    if (duration > 0) {
-      this.statusTimer = setTimeout(() => {
-        if (this.statusEl) {
-          this.statusEl.textContent = "Bé Mochi đang lắng nghe bạn nè 🥰";
-        }
-      }, duration);
-    }
-  }
-
-  update() {
-    const now = Date.now();
-
-    if (now - this.lastMouseMoveTime > 1800 && !this.isDragging) {
-      if (now > this.nextIdleShift) {
-        this.idleTargetX = (Math.random() - 0.5) * 1.3;
-        this.idleTargetY = (Math.random() - 0.4) * 0.9;
-        this.nextIdleShift = now + 1600 + Math.random() * 2400;
-      }
-      this.targetGazeX = this.idleTargetX;
-      this.targetGazeY = this.idleTargetY;
-    }
-
-    this.gazeX += (this.targetGazeX - this.gazeX) * 0.12;
-    this.gazeY += (this.targetGazeY - this.gazeY) * 0.12;
-
-    if (now > this.nextBlinkTime && !this.isBlinking) {
-      this.isBlinking = true;
-      this.blinkStartTime = now;
-    }
-    if (this.isBlinking) {
-      const elapsed = now - this.blinkStartTime;
-      const blinkDuration = 180;
-      if (elapsed < blinkDuration) {
-        this.blinkProgress = Math.sin((elapsed / blinkDuration) * Math.PI);
-      } else {
-        this.blinkProgress = 0;
-        this.isBlinking = false;
-        this.nextBlinkTime = now + 2800 + Math.random() * 3400;
-      }
-    }
-
-    if (this.isDragging) {
-      const rawDx = this.currentDragX - this.dragStartX;
-      const rawDy = this.currentDragY - this.dragStartY;
-      const rawDist = Math.hypot(rawDx, rawDy);
-      const maxPull = 80;
-      const tension = maxPull * Math.tanh(rawDist / maxPull);
-      const angle = Math.atan2(rawDy, rawDx);
-
-      const targetX = Math.cos(angle) * tension;
-      const targetY = Math.sin(angle) * tension;
-
-      const prevX = this.dispX;
-      const prevY = this.dispY;
-      this.dispX += (targetX - this.dispX) * 0.45;
-      this.dispY += (targetY - this.dispY) * 0.45;
-      this.velX = (this.dispX - prevX) * 0.85;
-      this.velY = (this.dispY - prevY) * 0.85;
-    } else {
-      const springK = 0.12;
-      const damping = 0.83;
-      const ax = -springK * this.dispX;
-      const ay = -springK * this.dispY;
-      this.velX = (this.velX + ax) * damping;
-      this.velY = (this.velY + ay) * damping;
-      this.dispX += this.velX;
-      this.dispY += this.velY;
-
-      if (Math.hypot(this.dispX, this.dispY) < 0.12 && Math.hypot(this.velX, this.velY) < 0.12) {
-        this.dispX = 0;
-        this.dispY = 0;
-        this.velX = 0;
-        this.velY = 0;
-      }
-    }
-  }
-
-  draw() {
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-
-    // TRANSPARENT BACKGROUND (Không khung nền, chỉ hiện nền của web)
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.scale(this.dpr, this.dpr);
-
-    const cx = this.width / 2;
-    const cy = this.height / 2 - 4;
-
-    const pullDist = Math.hypot(this.dispX, this.dispY);
-    const pullAngle = Math.atan2(this.dispY, this.dispX);
-    const stretch = 1 + (pullDist / 80) * 0.46;
-    const squash = 1 / Math.sqrt(stretch);
-
-    // Body: Soft white dough sphere (Tự động phóng to theo kích thước màn hình / di động)
-    const rx = Math.min(this.width * 0.38, 86);
-    const ry = rx * 0.94;
-
-    // Soft Contact Shadow beneath Mochi
-    const shadowY = cy + ry + 4 + (this.dispY * 0.22);
-    const shadowRx = (rx * 0.88) * (pullDist > 0.01 ? (1 / Math.sqrt(stretch)) : 1);
-    const shadowRy = (rx * 0.19) * (pullDist > 0.01 ? stretch : 1);
-    const shadowGrad = ctx.createRadialGradient(cx + (this.dispX * 0.22), shadowY, 2, cx + (this.dispX * 0.22), shadowY, shadowRx);
-    shadowGrad.addColorStop(0, "rgba(100, 116, 139, 0.32)");
-    shadowGrad.addColorStop(0.5, "rgba(100, 116, 139, 0.12)");
-    shadowGrad.addColorStop(1, "rgba(100, 116, 139, 0)");
-    ctx.fillStyle = shadowGrad;
-    ctx.beginPath();
-    ctx.ellipse(cx + (this.dispX * 0.22), shadowY, shadowRx, shadowRy, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Elastic transformations
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(this.dispX * 0.0015 + this.gazeX * 0.04);
-
-    if (pullDist > 0.01) {
-      ctx.translate(this.dispX * 0.58, this.dispY * 0.58);
-      ctx.rotate(pullAngle);
-      ctx.scale(stretch, squash);
-      ctx.rotate(-pullAngle);
-    }
-
-    const px = this.gazeX * 7.5;
-    const py = this.gazeY * 5.5;
-
-    ctx.beginPath();
-    ctx.moveTo(0, -ry);
-    ctx.bezierCurveTo(rx * 0.95, -ry * 0.95, rx * 1.05, -ry * 0.1, rx * 1.03, 14);
-    ctx.bezierCurveTo(rx * 0.98, ry * 0.82, rx * 0.55, ry * 1.02, 0, ry * 1.02);
-    ctx.bezierCurveTo(-rx * 0.55, ry * 1.02, -rx * 0.98, ry * 0.82, -rx * 1.03, 14);
-    ctx.bezierCurveTo(-rx * 1.05, -ry * 0.1, -rx * 0.95, -ry * 0.95, 0, -ry);
-    ctx.closePath();
-
-    // Soft 3D Lighting
-    const lightX = -22 + px * 0.45;
-    const lightY = -26 + py * 0.45;
-    const bodyGrad = ctx.createRadialGradient(lightX, lightY, 10, 0, 8, rx * 1.15);
-    bodyGrad.addColorStop(0, "#ffffff");
-    bodyGrad.addColorStop(0.55, "#ffffff");
-    bodyGrad.addColorStop(0.82, "#f6f7fc");
-    bodyGrad.addColorStop(0.96, "#e8ecf8");
-    bodyGrad.addColorStop(1, "#dce2f2");
-    ctx.fillStyle = bodyGrad;
-    ctx.fill();
-
-    ctx.strokeStyle = "rgba(203, 213, 225, 0.7)";
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
-
-    // Rosy Blush Cheeks (Đỏ rực 2 má khi kéo và 5 giây sau sẽ hết)
-    const nowTime = Date.now();
-    const remainingBlush = this.blushUntil - nowTime;
-    let blushFactor = 0;
-    if (remainingBlush > 0) {
-      blushFactor = remainingBlush > 800 ? 1.0 : remainingBlush / 800;
-    }
-
-    [-1, 1].forEach((dir) => {
-      const blushX = dir * (rx * 0.62) + px * 0.5;
-      const blushY = rx * 0.1 + py * 0.5;
-      ctx.save();
-      ctx.translate(blushX, blushY);
-      ctx.rotate(dir * 0.22);
-      const bW = rx * 0.19 + blushFactor * 5;
-      const bH = rx * 0.10 + blushFactor * 4;
-      const blushGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, bW);
-      if (blushFactor > 0.01) {
-        // Đỏ 2 má khi kéo
-        blushGrad.addColorStop(0, `rgba(244, 63, 94, ${0.45 + blushFactor * 0.5})`);
-        blushGrad.addColorStop(0.5, `rgba(251, 113, 133, ${0.25 + blushFactor * 0.45})`);
-        blushGrad.addColorStop(1, "rgba(244, 63, 94, 0)");
-      } else {
-        blushGrad.addColorStop(0, "rgba(244, 114, 182, 0.72)");
-        blushGrad.addColorStop(0.5, "rgba(244, 114, 182, 0.38)");
-        blushGrad.addColorStop(1, "rgba(244, 114, 182, 0)");
-      }
-      ctx.fillStyle = blushGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, bW, bH, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Vạch ngượng ngùng anime đáng yêu khi đỏ má
-      if (blushFactor > 0.15) {
-        ctx.strokeStyle = `rgba(225, 29, 72, ${blushFactor * 0.75})`;
-        ctx.lineWidth = 1.6;
-        ctx.lineCap = "round";
-        for (let i = -1; i <= 1; i++) {
-          ctx.beginPath();
-          ctx.moveTo(i * 4 - 2, -4);
-          ctx.lineTo(i * 4 + 2, 4);
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
-    });
-
-    // Big 3D Expressive Gaze Eyes
-    const eyeSpacing = rx * 0.35;
-    const eyeY = rx * 0.07 + py;
-    const outerEyeW = rx * 0.26;
-    const outerEyeH = (rx * 0.28) * (1 - this.blinkProgress * 0.95);
-
-    [-1, 1].forEach((dir) => {
-      const eyeX = dir * eyeSpacing + px;
-
-      if (this.blinkProgress > 0.65 || outerEyeH < 3) {
-        ctx.beginPath();
-        ctx.arc(eyeX, eyeY - 2, rx * 0.17, Math.PI * 0.15, Math.PI * 0.85);
-        ctx.lineWidth = 2.8;
-        ctx.strokeStyle = "#1e1e2d";
-        ctx.lineCap = "round";
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.ellipse(eyeX, eyeY, outerEyeW, outerEyeH, 0, 0, Math.PI * 2);
-        ctx.fillStyle = "#f5f6fb";
-        ctx.fill();
-        ctx.strokeStyle = "rgba(218, 224, 238, 0.85)";
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(eyeX, eyeY, outerEyeW - 0.5, outerEyeH - 0.5, 0, 0, Math.PI * 2);
-        ctx.clip();
-
-        const pupilOffsetX = this.gazeX * (rx * 0.095);
-        const pupilOffsetY = this.gazeY * (rx * 0.075);
-        const pupilX = eyeX + pupilOffsetX;
-        const pupilY = eyeY + pupilOffsetY;
-        const pupilR = rx * 0.145;
-
-        const pupilGrad = ctx.createRadialGradient(pupilX - 2, pupilY - 2, 1, pupilX, pupilY, pupilR);
-        pupilGrad.addColorStop(0, "#28273d");
-        pupilGrad.addColorStop(0.7, "#1c1b2b");
-        pupilGrad.addColorStop(1, "#12111d");
-
-        ctx.beginPath();
-        ctx.arc(pupilX, pupilY, pupilR, 0, Math.PI * 2);
-        ctx.fillStyle = pupilGrad;
-        ctx.fill();
-
-        // Primary catchlight
-        ctx.beginPath();
-        ctx.arc(pupilX - (rx * 0.036), pupilY - (rx * 0.04), rx * 0.049, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-
-        // Secondary catchlight
-        ctx.beginPath();
-        ctx.arc(pupilX + (rx * 0.04), pupilY + (rx * 0.04), rx * 0.02, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-        ctx.fill();
-
-        ctx.restore();
-      }
-    });
-
-    // Cute smiling mouth ◡
-    const mouthX = px * 0.45;
-    const mouthY = rx * 0.35 + py * 0.45;
-
-    if (pullDist < 7) {
-      ctx.beginPath();
-      ctx.arc(mouthX, mouthY - 4, rx * 0.103, Math.PI * 0.22, Math.PI * 0.78);
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.lineCap = "round";
-      ctx.stroke();
-    } else {
-      const openH = Math.min(5 + pullDist * 0.32, 22);
-      const openW = Math.max(9, rx * 0.19 - pullDist * 0.05);
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.25, openW, openH, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#2c0b14";
-      ctx.fill();
-      ctx.clip();
-
-      ctx.fillStyle = "#fb7185";
-      ctx.beginPath();
-      ctx.arc(mouthX, mouthY + openH * 0.25 + openH * 0.65, openW * 0.85, Math.PI, 0);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.25, openW, openH, 0, 0, Math.PI * 2);
-      ctx.lineWidth = 2.0;
-      ctx.strokeStyle = "#1e1e2d";
-      ctx.stroke();
-    }
-
-    ctx.restore();
-    ctx.restore();
-  }
-
-  loop() {
-    this.update();
-    this.draw();
-    this.rafId = requestAnimationFrame(this.loop);
-  }
-}
-
 function initMochiCourseTracker() {
   if (mochiSyllabusInstance) {
     mochiSyllabusInstance.destroy();
@@ -3267,18 +2071,6 @@ function renderInteractiveMochiSyllabus(cat, track, activeIdx) {
     .join("");
 
   const isCustomizable = cat.id === "theo-yeu-cau";
-  const addBubbleHtml = isCustomizable
-    ? `
-      <button class="mochi-speech-bubble bubble-right bubble-add-session" 
-              onclick="openAddSessionModal('${cat.id}', ${activeIdx})"
-              title="Nhấn để tạo thêm buổi học mới (+)"
-              aria-label="Tạo thêm buổi học">
-        <span class="bubble-icon">➕</span>
-        <span class="bubble-text">Thêm Buổi</span>
-      </button>
-    `
-    : "";
-
   const customBuilderBarHtml = isCustomizable
     ? `
       <div class="mochi-custom-builder-bar">
@@ -3299,7 +2091,7 @@ function renderInteractiveMochiSyllabus(cat, track, activeIdx) {
         ${leftBubblesHtml}
       </div>
 
-      <!-- Trung tâm: Khuôn mặt Bé Mochi tương tác (Không khung nền, chỉ hiện nền của web) -->
+      <!-- Trung tâm: Đèn AI tương tác (Không khung nền, chỉ hiện nền của web) -->
       <div class="mochi-character-box">
         <canvas id="mochiCourseCanvas" class="mochi-canvas"></canvas>
       </div>
@@ -3307,7 +2099,6 @@ function renderInteractiveMochiSyllabus(cat, track, activeIdx) {
       <!-- Cột bóng nói chuyện bên phải -->
       <div class="mochi-bubbles-col mochi-bubbles-right">
         ${rightBubblesHtml}
-        ${addBubbleHtml}
       </div>
     </div>
     ${customBuilderBarHtml}
@@ -3327,15 +2118,7 @@ function renderDepartmentPage(cat) {
   const track = cat.tracks[activeIdx] || cat.tracks[0];
 
   const postersHtml = cat.id === "theo-yeu-cau"
-    ? `
-      <div class="thumb-3d-question-box" style="border-radius: var(--radius-xl); height: 195px; width: 100%; max-width: 320px; box-shadow: 0 14px 40px rgba(0,0,0,0.3); border: 1.5px solid rgba(99,102,241,0.35);">
-        <div class="question-ambient-glow"></div>
-        <div class="question-halo-ring"></div>
-        <div class="question-mark-3d-wrap">
-          <span class="question-mark-3d-glyph">?</span>
-        </div>
-      </div>
-    `
+    ? render3dQuestionMarkHtml("border-radius: var(--radius-xl); height: 195px; width: 100%; max-width: 320px; box-shadow: 0 14px 40px rgba(0,0,0,0.3); border: 1.5px solid rgba(99,102,241,0.35);")
     : cat.posters
         .map(
           (imgUrl) => `
@@ -3437,9 +2220,6 @@ function renderDepartmentPage(cat) {
 
         <!-- Interactive Mochi Header -->
         <div class="mochi-syllabus-header-bar">
-          <div class="hero-pill" style="margin:0; font-size:0.84rem; background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(6, 182, 212, 0.1)); border: 1px solid rgba(99, 102, 241, 0.25); color: var(--primary);">
-            ✨ Trợ Lý Mochi (Tương tác)
-          </div>
           <div class="mochi-hint-pill">
             <span class="mochi-hint-sparkle">💬</span> Chạm bóng nói để xem chi tiết buổi học
           </div>
@@ -3748,25 +2528,40 @@ function initContactForm() {
   });
 }
 
+window.syncThemeWithLamp = function (isLightOn) {
+  const html = document.documentElement;
+  const next = isLightOn ? "dark" : "light";
+  html.setAttribute("data-theme", next);
+  const btn = document.getElementById("themeToggleBtn");
+  if (btn) {
+    btn.textContent = isLightOn ? "🌙" : "☀️";
+  }
+  try {
+    localStorage.setItem("preferred-theme", next);
+  } catch (_) {}
+  [aiFaceInstance, mochiSyllabusInstance].forEach((inst) => {
+    if (inst && inst.isLightOn !== isLightOn) {
+      inst.isLightOn = isLightOn;
+      inst.headBounceVel = isLightOn ? -0.1 : 0.09;
+    }
+  });
+};
+
 function initThemeToggle() {
   const btn = document.getElementById("themeToggleBtn");
   if (!btn) return;
   const html = document.documentElement;
 
-  // Mặc định khi vào web là nền trắng (light)
+  // Mặc định khi vào web là nền tối đồng bộ với bóng đèn đang mở (dark)
   const saved = localStorage.getItem("preferred-theme");
-  const initialTheme = saved ? saved : "light";
+  const initialTheme = saved ? saved : "dark";
   html.setAttribute("data-theme", initialTheme);
   btn.textContent = initialTheme === "dark" ? "🌙" : "☀️";
 
   btn.addEventListener("click", () => {
-    const current = html.getAttribute("data-theme") || "light";
+    const current = html.getAttribute("data-theme") || "dark";
     const next = current === "light" ? "dark" : "light";
-    html.setAttribute("data-theme", next);
-    btn.textContent = next === "dark" ? "🌙" : "☀️";
-    try {
-      localStorage.setItem("preferred-theme", next);
-    } catch (_) {}
+    window.syncThemeWithLamp(next === "dark");
   });
 }
 
@@ -3777,14 +2572,17 @@ const DEFAULT_SITE_SETTINGS = {
   zalo: "0916172524",
   email: "hocviendohoa2@gmail.com",
   address: "Tân An, Long An",
-  metaKeywords: "khóa học tạo web với ai, khóa học ứng dụng ai, khóa học trí tuệ nhân tạo theo yêu cầu, khóa học edit video theo yêu cầu, khóa học illustrator theo yêu cầu, khóa học photoshop theo yêu cầu",
+  joinClassMode: "game",
+  joinClassExternalUrl: "",
+  metaKeywords: "khóa học ứng dụng ai, khóa học trí tuệ nhân tạo theo yêu cầu, khóa học tạo web với ai, khóa học photoshop theo yêu cầu, khóa học illustrator theo yêu cầu, khóa học edit video theo yêu cầu, khóa học theo yêu cầu",
   seoKeywords: [
-    { text: "Khóa học ứng dụng ai", cat: "home" },
-    { text: "Khóa học tạo web với ai", cat: "web" },
+    { text: "Khóa học ứng dụng AI", cat: "home" },
     { text: "Khóa học trí tuệ nhân tạo theo yêu cầu", cat: "ai" },
-    { text: "Khóa học edit video theo yêu cầu", cat: "edit-video" },
-    { text: "Khóa học illustrator theo yêu cầu", cat: "illustrator" },
-    { text: "Khóa học photoshop theo yêu cầu", cat: "photoshop" }
+    { text: "Khóa học tạo web với AI", cat: "web" },
+    { text: "Khóa học Photoshop theo yêu cầu", cat: "photoshop" },
+    { text: "Khóa học Illustrator theo yêu cầu", cat: "illustrator" },
+    { text: "Khóa học Edit Video theo yêu cầu", cat: "edit-video" },
+    { text: "Khóa học theo yêu cầu", cat: "theo-yeu-cau" }
   ]
 };
 
