@@ -513,6 +513,9 @@
       <button class="btn btn-primary" onclick="saveAllChanges()">
         💾 Lưu Thay Đổi
       </button>
+      <button class="btn btn-success" onclick="syncToCodeFiles(true)" title="Cập nhật trực tiếp nội dung mới vào file index.html & app.js trên máy tính">
+        ⚡ Cập Nhật Vào Code
+      </button>
       <button class="btn btn-danger" onclick="logoutAdmin()" title="Khóa màn hình và đăng xuất ngay">
         🔒 Khóa / Đăng Xuất
       </button>
@@ -942,8 +945,27 @@
 
       <!-- TAB: SAO LƯU & XUẤT DỮ LIỆU -->
       <section id="tab-backup" class="tab-pane">
-        <h2 class="section-title">💾 Sao Lưu & Khôi Phục Dữ Liệu</h2>
-        <p class="section-desc">Xuất file cấu hình để lưu trữ an toàn hoặc chuyển sang máy tính khác.</p>
+        <h2 class="section-title">💾 Sao Lưu & Đồng Bộ Mã Nguồn</h2>
+        <p class="section-desc">Cập nhật trực tiếp nội dung vào file code index.html và app.js trên máy tính hoặc xuất file cấu hình dự phòng.</p>
+
+        <!-- Card Cập Nhật Vào File Code index.html & app.js -->
+        <div class="card-box" style="border: 1.5px solid #10b981; background: rgba(16, 185, 129, 0.06);">
+          <div class="card-box-title" style="color: #10b981;">⚡ Cập Nhật Trực Tiếp Vào File Code (index.html & app.js)</div>
+          <p class="form-help" style="margin-bottom: 16px; color: var(--text-main); font-size: 0.88rem; line-height: 1.5;">
+            Khi bạn thêm/bớt khóa học, đổi số điện thoại, đổi học phí ở trang quản trị này, bấm nút dưới để <strong>ghi trực tiếp vào file index.html và app.js trên máy tính</strong>. Khi đẩy code lên hosting/GitHub, tất cả học viên trên mọi thiết bị và Google sẽ thấy ngay nội dung mới.
+          </p>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <button class="btn btn-success" style="font-weight: 700;" onclick="syncToCodeFiles(true)">
+              ⚡ Chọn Thư Mục & Ghi Đè Code Ngay
+            </button>
+            <button class="btn btn-outline" onclick="downloadUpdatedIndexHtml()">
+              📥 Tải File index.html Mới
+            </button>
+            <button class="btn btn-outline" onclick="downloadUpdatedAppJs()">
+              📥 Tải File app.js Mới
+            </button>
+          </div>
+        </div>
 
         <div class="card-box">
           <div class="card-box-title">Xuất / Nhập File Cấu Hình (JSON)</div>
@@ -1226,7 +1248,8 @@
           { id: "ill", name: "Illustrator", icon: "✒️", value: "Khóa học Illustrator theo yêu cầu", checked: false },
           { id: "ai", name: "Trí Tuệ Nhân Tạo (AI)", icon: "🤖", value: "Khóa học Trí tuệ nhân tạo theo yêu cầu", checked: false },
           { id: "video", name: "Edit Video", icon: "🎬", value: "Khóa học Edit Video theo yêu cầu", checked: false },
-          { id: "web", name: "Tạo Web", icon: "🌐", value: "Khóa học ứng dụng AI - Tạo Web với AI", checked: false }
+          { id: "web", name: "Tạo Web", icon: "🌐", value: "Khóa học ứng dụng AI - Tạo Web với AI", checked: false },
+          { id: "free", name: "Khóa Học Miễn Phí", icon: "🎁", value: "Khóa Học Miễn Phí (Trải nghiệm / Học thử)", checked: false }
         ],
         calcCourses: [
           { id: "custom-personal", name: "Khóa học Theo Yêu Cầu - Tự Thiết Kế (10 Buổi)", sessions: 10, online: 3500000, offline: 4500000 },
@@ -1251,6 +1274,18 @@
       document.getElementById("cfgCalcBadge").value = currentRegConfig.calcBadgeTitle || "";
       document.getElementById("cfgCalcTitle").value = currentRegConfig.calcTitle || "";
       document.getElementById("cfgRegSubmitText").value = currentRegConfig.submitBtnText || "";
+
+      if (currentRegConfig && Array.isArray(currentRegConfig.interestCourses)) {
+        if (!currentRegConfig.interestCourses.some(item => item.id === "free")) {
+          currentRegConfig.interestCourses.push({
+            id: "free",
+            name: "Khóa Học Miễn Phí",
+            icon: "🎁",
+            value: "Khóa Học Miễn Phí (Trải nghiệm / Học thử)",
+            checked: false
+          });
+        }
+      }
 
       renderInterestCoursesTable();
       renderCalcCoursesTable();
@@ -1992,9 +2027,215 @@
       localStorage.setItem("CUSTOM_SITE_DATA", JSON.stringify(currentSiteData));
       localStorage.setItem("CUSTOM_REGISTRATION_CONFIG", JSON.stringify(currentRegConfig));
 
+      // Tự động ghi đè index.html & app.js nếu người dùng đã cấp quyền thư mục trước đó
+      if (projectDirHandle) {
+        syncToCodeFiles(false);
+      }
+
       showToast("✅ Đã lưu tất cả thay đổi & giáo án thành công!");
     }
     window.saveAllAdminSettings = saveAllChanges;
+
+    let projectDirHandle = null;
+
+    function escapeHtml(str) {
+      if (typeof str !== "string") return str || "";
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function buildUpdatedIndexHtml(originalHtml) {
+      let html = originalHtml;
+
+      // 1. Tiêu đề SEO & Open Graph
+      const title = (currentSEO.home && currentSEO.home.title) || "";
+      if (title) {
+        html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
+        html = html.replace(/<meta property=['"]og:title['"] content=['"][\s\S]*?['"] \/>/, `<meta property="og:title" content="${escapeHtml(title)}" />`);
+      }
+
+      // 2. Mô tả SEO & Open Graph
+      const desc = (currentSEO.home && currentSEO.home.desc) || "";
+      if (desc) {
+        html = html.replace(/<meta name=['"]description['"] content=['"][\s\S]*?['"] \/>/, `<meta name="description" content="${escapeHtml(desc)}" />`);
+        html = html.replace(/<meta property=['"]og:description['"] content=['"][\s\S]*?['"] \/>/, `<meta property="og:description" content="${escapeHtml(desc)}" />`);
+      }
+
+      // 3. Từ khóa Meta Keywords
+      const kw = currentSettings.metaKeywords || "";
+      if (kw) {
+        html = html.replace(/<meta name=['"]keywords['"] content=['"][\s\S]*?['"] \/>/, `<meta name="keywords" content="${escapeHtml(kw)}" />`);
+      }
+
+      // 4. Hotline / SĐT Top bar & Footer
+      if (currentSettings.phone) {
+        const p = currentSettings.phone;
+        html = html.replace(/<a href=['"]tel:[^'"]*['"]>📞 [^<]*<\/a>/, `<a href="tel:${p}">📞 ${p} (Zalo)</a>`);
+      }
+
+      // 5. Checkbox Pills (Chọn Khóa Học Quan Tâm)
+      if (Array.isArray(currentRegConfig.interestCourses) && currentRegConfig.interestCourses.length > 0) {
+        const pillsHtml = currentRegConfig.interestCourses.map(item => `                  <label class="checkbox-pill">
+                    <input type="checkbox" name="regCourses" value="${escapeHtml(item.value || item.name)}" ${item.checked ? "checked" : ""} />
+                    <span>${item.icon || "📌"} ${escapeHtml(item.name)}</span>
+                  </label>`).join("\n");
+        html = html.replace(
+          /<div class=['"]checkbox-pills['"] id=['"]checkboxPillsContainer['"]>[\s\S]*?<\/div>/,
+          `<div class="checkbox-pills" id="checkboxPillsContainer">\n${pillsHtml}\n                </div>`
+        );
+      }
+
+      // 6. Dropdown Khóa Học Tính Học Phí
+      if (Array.isArray(currentRegConfig.calcCourses) && currentRegConfig.calcCourses.length > 0) {
+        const optsHtml = [
+          '              <option value="" selected></option>',
+          ...currentRegConfig.calcCourses.map(item =>
+            `              <option value="${item.id}" data-sessions="${item.sessions}" data-online="${item.online}" data-offline="${item.offline}">${escapeHtml(item.name)}</option>`
+          )
+        ].join("\n");
+        html = html.replace(
+          /<select id=['"]calcCourseSelect['"][\s\S]*?<\/select>/,
+          `<select id="calcCourseSelect" class="calc-select" onchange="updateFeeCalculator()">\n${optsHtml}\n            </select>`
+        );
+      }
+
+      // 7. Tiêu đề Form & Bảng tính
+      if (currentRegConfig.badgeTitle) {
+        html = html.replace(/<span class=['"]section-badge['"] id=['"]regBadgeTitle['"]>[\s\S]*?<\/span>/, `<span class="section-badge" id="regBadgeTitle">${escapeHtml(currentRegConfig.badgeTitle)}</span>`);
+      }
+      if (currentRegConfig.formTitle) {
+        html = html.replace(/<h3 id=['"]regFormTitle['"][^>]*>[\s\S]*?<\/h3>/, `<h3 id="regFormTitle" style="font-size:1.25rem; font-weight:800; margin-bottom:10px;">${escapeHtml(currentRegConfig.formTitle)}</h3>`);
+      }
+      if (currentRegConfig.calcBadgeTitle) {
+        html = html.replace(/<span class=['"]section-badge['"] id=['"]calcBadgeTitle['"]>[\s\S]*?<\/span>/, `<span class="section-badge" id="calcBadgeTitle">${escapeHtml(currentRegConfig.calcBadgeTitle)}</span>`);
+      }
+      if (currentRegConfig.calcTitle) {
+        html = html.replace(/<h2 class=['"]section-title['"] id=['"]calcTitle['"][^>]*>[\s\S]*?<\/h2>/, `<h2 class="section-title" id="calcTitle" style="font-size:1.35rem; margin-bottom:10px;">${escapeHtml(currentRegConfig.calcTitle)}</h2>`);
+      }
+      if (currentRegConfig.submitBtnText) {
+        html = html.replace(/<button type=['"]submit['"] id=['"]regSubmitBtn['"][^>]*>[\s\S]*?<\/button>/, `<button type="submit" id="regSubmitBtn" class="btn btn-hot" style="width:100%; padding:12px; font-size:0.95rem; margin-top:4px;">\n              ${escapeHtml(currentRegConfig.submitBtnText)}\n            </button>`);
+      }
+
+      // 8. Từ khóa SEO chân trang
+      if (Array.isArray(currentSettings.seoKeywords) && currentSettings.seoKeywords.length > 0) {
+        const kwHtml = [
+          '        <span style="font-size:0.75rem; font-weight:700; color:var(--footer-strong);">Từ khóa nổi bật:</span>',
+          ...currentSettings.seoKeywords.map(k => `        <a href="#coursesSection" class="seo-kw-tag" onclick="navigateTo('${k.cat}')">${escapeHtml(k.text)}</a>`)
+        ].join("\n");
+        html = html.replace(
+          /<div class=['"]seo-keywords-box['"][^>]*>[\s\S]*?<\/div>/,
+          `<div class="seo-keywords-box" aria-label="Từ khóa khóa học theo yêu cầu">\n${kwHtml}\n      </div>`
+        );
+      }
+
+      return html;
+    }
+
+    function buildUpdatedAppJs(originalJs) {
+      let js = originalJs;
+
+      if (currentSiteData && currentSiteData.categories) {
+        js = js.replace(/const SITE_DATA = \{[\s\S]*?\n\};/, `const SITE_DATA = ${JSON.stringify(currentSiteData, null, 2)};`);
+      }
+      if (currentSEO) {
+        js = js.replace(/const SEO_CONFIG = \{[\s\S]*?\n\};/, `const SEO_CONFIG = ${JSON.stringify(currentSEO, null, 2)};`);
+      }
+      if (currentSettings) {
+        js = js.replace(/const DEFAULT_SITE_SETTINGS = \{[\s\S]*?\n\};/, `const DEFAULT_SITE_SETTINGS = ${JSON.stringify(currentSettings, null, 2)};`);
+      }
+      if (currentRegConfig) {
+        js = js.replace(/const DEFAULT_REGISTRATION_CONFIG = \{[\s\S]*?\n\};/, `const DEFAULT_REGISTRATION_CONFIG = ${JSON.stringify(currentRegConfig, null, 2)};`);
+      }
+
+      return js;
+    }
+
+    async function syncToCodeFiles(promptIfMissing = true) {
+      saveAllChanges();
+
+      if (!window.showDirectoryPicker) {
+        alert("Trình duyệt này không hỗ trợ File System Access API. Bạn hãy dùng các nút 'Tải File index.html Mới' và 'Tải File app.js Mới' bên dưới hoặc mở trang này trên Google Chrome / Microsoft Edge!");
+        return;
+      }
+
+      try {
+        if (!projectDirHandle && promptIfMissing) {
+          projectDirHandle = await window.showDirectoryPicker({
+            id: "web2026_project_dir",
+            mode: "readwrite"
+          });
+        }
+
+        if (!projectDirHandle) return;
+
+        // 1. Ghi index.html
+        try {
+          const indexFileHandle = await projectDirHandle.getFileHandle("index.html", { create: false });
+          const indexFile = await indexFileHandle.getFile();
+          const indexText = await indexFile.text();
+          const newIndexText = buildUpdatedIndexHtml(indexText);
+          const indexWritable = await indexFileHandle.createWritable();
+          await indexWritable.write(newIndexText);
+          await indexWritable.close();
+        } catch (e) {
+          console.warn("Không tìm thấy index.html trong thư mục đã chọn:", e);
+        }
+
+        // 2. Ghi app.js
+        try {
+          const appFileHandle = await projectDirHandle.getFileHandle("app.js", { create: false });
+          const appFile = await appFileHandle.getFile();
+          const appText = await appFile.text();
+          const newAppText = buildUpdatedAppJs(appText);
+          const appWritable = await appFileHandle.createWritable();
+          await appWritable.write(newAppText);
+          await appWritable.close();
+        } catch (e) {
+          console.warn("Không tìm thấy app.js trong thư mục đã chọn:", e);
+        }
+
+        showToast("⚡ Đã cập nhật trực tiếp vào file index.html & app.js trên máy!");
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        console.error("Lỗi syncToCodeFiles:", err);
+        alert("Lỗi khi ghi đè file code: " + err.message);
+      }
+    }
+
+    async function downloadUpdatedIndexHtml() {
+      saveAllChanges();
+      try {
+        const res = await fetch("index.html?t=" + Date.now());
+        const originalText = await res.text();
+        const newHtml = buildUpdatedIndexHtml(originalText);
+        const blob = new Blob([newHtml], { type: "text/html;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "index.html";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast("📥 Đã tải file index.html mới!");
+      } catch (err) {
+        alert("Lỗi tải file index.html: " + err.message);
+      }
+    }
+
+    async function downloadUpdatedAppJs() {
+      saveAllChanges();
+      try {
+        const res = await fetch("app.js?t=" + Date.now());
+        const originalText = await res.text();
+        const newJs = buildUpdatedAppJs(originalText);
+        const blob = new Blob([newJs], { type: "application/javascript;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "app.js";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast("📥 Đã tải file app.js mới!");
+      } catch (err) {
+        alert("Lỗi tải file app.js: " + err.message);
+      }
+    }
 
     function showToast(msg) {
       const toast = document.getElementById("toast");

@@ -2274,8 +2274,17 @@ img, picture, video, canvas, svg {
   box-shadow: var(--shadow-lg);
 }
 
+.contact-grid > div,
+.form-grid > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .calc-select, .form-input, .form-select, .form-textarea {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 10px 13px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
@@ -2283,6 +2292,13 @@ img, picture, video, canvas, svg {
   color: var(--text-main);
   font-family: inherit;
   font-size: 0.88rem;
+}
+
+#formSuccessAlert {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 [data-theme="light"] .calc-select,
@@ -2772,6 +2788,27 @@ img, picture, video, canvas, svg {
   .contact-grid, .track-card, .department-hero {
     padding: 14px;
     width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .btn {
+    white-space: normal;
+    text-align: center;
+    max-width: 100%;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .checkbox-pill span {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+  .form-group,
+  .contact-grid p,
+  .contact-grid div,
+  .site-footer {
+    overflow-wrap: anywhere;
   }
 
   /* Bảng tính học phí */

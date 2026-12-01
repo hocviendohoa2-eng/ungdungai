@@ -805,9 +805,9 @@ class InteractiveLampTracker {
     this.height = options.defaultHeight || 310;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    // Trạng thái Bật / Tắt đèn đồng bộ với nền web (đèn mở -> nền tối, đèn tắt -> nền sáng)
-    const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
-    this.isLightOn = currentTheme !== "light";
+    // Đồng bộ với nền web: mới vào web nền trắng -> đèn tắt, khi kéo dây sang nền tối -> đèn sáng
+    const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
+    this.isLightOn = currentTheme === "dark";
     this.lightIntensity = this.isLightOn ? 1.0 : 0.0;
 
     // Vật lý dây giật sáng tối
@@ -1324,6 +1324,7 @@ class InteractiveLampTracker {
     ctx.ellipse(floorCenterX - 10 * s, baseY + 4 * s, 96 * s, 16 * s, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    const isLightTheme = document.documentElement.getAttribute("data-theme") === "light";
     const dropY = Math.max(40 * s, baseY - headCenterY);
     if (li > 0.01) {
       const poolX = headCenterX - dropY * Math.tan(headTilt);
@@ -1333,10 +1334,17 @@ class InteractiveLampTracker {
       ctx.translate(poolX, baseY);
       ctx.scale(1, poolRy / poolRx);
       const poolGrad = ctx.createRadialGradient(0, 0, 4 * s, 0, 0, poolRx);
-      poolGrad.addColorStop(0, `rgba(254, 240, 138, ${0.42 * li})`);
-      poolGrad.addColorStop(0.45, `rgba(253, 224, 71, ${0.22 * li})`);
-      poolGrad.addColorStop(0.8, `rgba(250, 204, 21, ${0.08 * li})`);
-      poolGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+      if (isLightTheme) {
+        poolGrad.addColorStop(0, `rgba(245, 158, 11, ${0.58 * li})`);
+        poolGrad.addColorStop(0.4, `rgba(251, 191, 36, ${0.36 * li})`);
+        poolGrad.addColorStop(0.75, `rgba(253, 224, 71, ${0.18 * li})`);
+        poolGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+      } else {
+        poolGrad.addColorStop(0, `rgba(254, 240, 138, ${0.42 * li})`);
+        poolGrad.addColorStop(0.45, `rgba(253, 224, 71, ${0.22 * li})`);
+        poolGrad.addColorStop(0.8, `rgba(250, 204, 21, ${0.08 * li})`);
+        poolGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+      }
       ctx.fillStyle = poolGrad;
       ctx.beginPath();
       ctx.arc(0, 0, poolRx, 0, Math.PI * 2);
@@ -1416,9 +1424,16 @@ class InteractiveLampTracker {
     if (li > 0.01) {
       const coneLen = Math.min(260 * s, dropY / Math.max(0.5, Math.cos(headTilt)) + 6 * s);
       const coneGrad = ctx.createLinearGradient(0, bulbY, 0, coneLen);
-      coneGrad.addColorStop(0, `rgba(254, 240, 138, ${0.36 * li})`);
-      coneGrad.addColorStop(0.5, `rgba(253, 224, 71, ${0.16 * li})`);
-      coneGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+      if (isLightTheme) {
+        coneGrad.addColorStop(0, `rgba(245, 158, 11, ${0.48 * li})`);
+        coneGrad.addColorStop(0.45, `rgba(251, 191, 36, ${0.28 * li})`);
+        coneGrad.addColorStop(0.8, `rgba(253, 224, 71, ${0.12 * li})`);
+        coneGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+      } else {
+        coneGrad.addColorStop(0, `rgba(254, 240, 138, ${0.36 * li})`);
+        coneGrad.addColorStop(0.5, `rgba(253, 224, 71, ${0.16 * li})`);
+        coneGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+      }
       ctx.fillStyle = coneGrad;
       ctx.beginPath();
       ctx.moveTo(-shadeRx * 0.85, 16 * s);
@@ -1429,10 +1444,17 @@ class InteractiveLampTracker {
       ctx.fill();
 
       const haloGrad = ctx.createRadialGradient(0, bulbY, bulbR * 0.3, 0, bulbY, bulbR * 3.1);
-      haloGrad.addColorStop(0, `rgba(255, 255, 255, ${0.9 * li})`);
-      haloGrad.addColorStop(0.35, `rgba(254, 240, 138, ${0.55 * li})`);
-      haloGrad.addColorStop(0.7, `rgba(250, 204, 21, ${0.2 * li})`);
-      haloGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+      if (isLightTheme) {
+        haloGrad.addColorStop(0, `rgba(255, 255, 255, ${0.98 * li})`);
+        haloGrad.addColorStop(0.35, `rgba(253, 224, 71, ${0.72 * li})`);
+        haloGrad.addColorStop(0.7, `rgba(245, 158, 11, ${0.35 * li})`);
+        haloGrad.addColorStop(1, "rgba(245, 158, 11, 0)");
+      } else {
+        haloGrad.addColorStop(0, `rgba(255, 255, 255, ${0.9 * li})`);
+        haloGrad.addColorStop(0.35, `rgba(254, 240, 138, ${0.55 * li})`);
+        haloGrad.addColorStop(0.7, `rgba(250, 204, 21, ${0.2 * li})`);
+        haloGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+      }
       ctx.fillStyle = haloGrad;
       ctx.beginPath();
       ctx.arc(0, bulbY, bulbR * 3.1, 0, Math.PI * 2);
@@ -2530,19 +2552,20 @@ function initContactForm() {
 
 window.syncThemeWithLamp = function (isLightOn) {
   const html = document.documentElement;
-  const next = isLightOn ? "dark" : "light";
+  const lightOn = typeof isLightOn === "string" ? isLightOn === "dark" : Boolean(isLightOn);
+  const next = lightOn ? "dark" : "light";
   html.setAttribute("data-theme", next);
   const btn = document.getElementById("themeToggleBtn");
   if (btn) {
-    btn.textContent = isLightOn ? "🌙" : "☀️";
+    btn.textContent = lightOn ? "🌙" : "☀️";
   }
   try {
     localStorage.setItem("preferred-theme", next);
   } catch (_) {}
   [aiFaceInstance, mochiSyllabusInstance].forEach((inst) => {
-    if (inst && inst.isLightOn !== isLightOn) {
-      inst.isLightOn = isLightOn;
-      inst.headBounceVel = isLightOn ? -0.1 : 0.09;
+    if (inst && inst.isLightOn !== lightOn) {
+      inst.isLightOn = lightOn;
+      inst.headBounceVel = lightOn ? -0.1 : 0.09;
     }
   });
 };
@@ -2552,14 +2575,13 @@ function initThemeToggle() {
   if (!btn) return;
   const html = document.documentElement;
 
-  // Mặc định khi vào web là nền tối đồng bộ với bóng đèn đang mở (dark)
+  // Mặc định mới vào web là nền trắng (light) và đèn tắt; kéo dây sang nền tối (dark) thì đèn sáng
   const saved = localStorage.getItem("preferred-theme");
-  const initialTheme = saved ? saved : "dark";
-  html.setAttribute("data-theme", initialTheme);
-  btn.textContent = initialTheme === "dark" ? "🌙" : "☀️";
+  const initialTheme = saved ? saved : "light";
+  window.syncThemeWithLamp(initialTheme === "dark");
 
   btn.addEventListener("click", () => {
-    const current = html.getAttribute("data-theme") || "dark";
+    const current = html.getAttribute("data-theme") || "light";
     const next = current === "light" ? "dark" : "light";
     window.syncThemeWithLamp(next === "dark");
   });
@@ -2599,7 +2621,8 @@ const DEFAULT_REGISTRATION_CONFIG = {
     { id: "ill", name: "Illustrator", icon: "✒️", value: "Khóa học Illustrator theo yêu cầu", checked: false },
     { id: "ai", name: "Trí Tuệ Nhân Tạo (AI)", icon: "🤖", value: "Khóa học Trí tuệ nhân tạo theo yêu cầu", checked: false },
     { id: "video", name: "Edit Video", icon: "🎬", value: "Khóa học Edit Video theo yêu cầu", checked: false },
-    { id: "web", name: "Tạo Web", icon: "🌐", value: "Khóa học ứng dụng AI - Tạo Web với AI", checked: false }
+    { id: "web", name: "Tạo Web", icon: "🌐", value: "Khóa học ứng dụng AI - Tạo Web với AI", checked: false },
+    { id: "free", name: "Khóa Học Miễn Phí", icon: "🎁", value: "Khóa Học Miễn Phí (Trải nghiệm / Học thử)", checked: false }
   ],
   calcCourses: [
     { id: "custom-personal", name: "Khóa học Theo Yêu Cầu - Tự Thiết Kế (10 Buổi)", sessions: 10, online: 3500000, offline: 4500000 },
@@ -2822,6 +2845,15 @@ function loadAdminCustomData() {
       // Render lại danh sách Checkbox Pills
       const pillsContainer = document.getElementById("checkboxPillsContainer");
       if (pillsContainer && Array.isArray(regConfig.interestCourses) && regConfig.interestCourses.length > 0) {
+        if (!regConfig.interestCourses.some(item => item.id === "free")) {
+          regConfig.interestCourses.push({
+            id: "free",
+            name: "Khóa Học Miễn Phí",
+            icon: "🎁",
+            value: "Khóa Học Miễn Phí (Trải nghiệm / Học thử)",
+            checked: false
+          });
+        }
         pillsContainer.innerHTML = regConfig.interestCourses.map(item => `
           <label class="checkbox-pill">
             <input type="checkbox" name="regCourses" value="${item.value || item.name}" ${item.checked ? "checked" : ""} />
