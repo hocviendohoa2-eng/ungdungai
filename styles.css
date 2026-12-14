@@ -789,7 +789,7 @@ textarea {
 }
 
 .section-header-text {
-  max-width: 620px;
+  max-width: 100%;
 }
 
 .section-badge {
@@ -804,15 +804,17 @@ textarea {
 
 .section-title {
   font-family: var(--font-serif);
-  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-size: clamp(1.35rem, 3.8vw, 3.2rem);
   font-weight: 500;
   line-height: 1.12;
   letter-spacing: -0.02em;
   color: var(--text-main);
   margin-bottom: 12px;
+  white-space: nowrap;
 }
 
 .section-subtitle {
+  max-width: 620px;
   font-size: 0.94rem;
   color: var(--text-secondary);
   font-weight: 300;
